@@ -772,8 +772,7 @@ if(window!==window.top && location.search==='?preview=footer'){
 // The lens moves independently. Buttons, focus targets and glyphs keep their original geometry.
 (() => {
   const targets = document.querySelectorAll('.tools .pill,.tools .map-pin,.tools .menuButton,.tools .language .toggle,.p-hero .quick');
-  const header = document.querySelector('.l-header');
-  const detail = document.getElementById('detail');
+  const fine = matchMedia('(hover:hover) and (pointer:fine)');
   const transparent = matchMedia('(prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active)');
   const paused = () => document.hidden || transparent.matches || document.documentElement.dataset.motion === 'reduce';
   const clamp = n => Math.max(-1,Math.min(1,n));
@@ -828,27 +827,28 @@ if(window!==window.top && location.search==='?preview=footer'){
     const lens = document.createElement('span');
     lens.className = 'liquidLens';
     lens.setAttribute('aria-hidden','true');
-    const photo = document.createElement('canvas');
-    lens.append(photo);
     button.append(lens);
     button.classList.add('lensHost');
     const quick = button.classList.contains('quick');
-    const ctx = photo.getContext('2d');
-    const id = 'realmRim'+index;
-    const filter = svg('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
-    const field = svg('feImage',{x:0,y:0,width:'100%',height:'100%',preserveAspectRatio:'none',result:'field'});
-    const warp = svg('feDisplacementMap',{in:'SourceGraphic',in2:'field',xChannelSelector:'R',yChannelSelector:'G',scale:38});
-    filter.append(field,warp);
-    defs.append(filter);
-    photo.style.filter='url(#'+id+') saturate(1.1) brightness(.84)';
-    let w=0,h=0;
+    // Only the shortcut bar refracts the photo. Header labels stay on the live backdrop.
+    const photo = quick && fine.matches ? document.createElement('canvas') : null;
+    const ctx = photo?.getContext('2d');
+    let w=0,h=0,field,warp;
+    if(ctx){
+      lens.append(photo);
+      const id = 'realmRim'+index;
+      const filter = svg('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
+      field = svg('feImage',{x:0,y:0,width:'100%',height:'100%',preserveAspectRatio:'none',result:'field'});
+      warp = svg('feDisplacementMap',{in:'SourceGraphic',in2:'field',xChannelSelector:'R',yChannelSelector:'G',scale:12});
+      filter.append(field,warp);
+      defs.append(filter);
+      photo.style.filter='url(#'+id+')';
+    }
     function size(){
       w=button.offsetWidth;h=button.offsetHeight;
-      if(!w || !h) return;
-      const dpr=2;
-      photo.width=Math.round(w*dpr); photo.height=Math.round(h*dpr);
+      if(!w || !h || !ctx) return;
+      photo.width=w*2; photo.height=h*2;
       field.setAttribute('href',displacement(photo.width,photo.height));
-      warp.setAttribute('scale',Math.min(42,h));
     }
     if(window.ResizeObserver) new ResizeObserver(size).observe(button);
     else window.addEventListener('resize',size);
@@ -869,28 +869,20 @@ if(window!==window.top && location.search==='?preview=footer'){
     function leave(){
       if(!over && !pressed && !frame && value.pull===0)return;
       over=pressed=false;
-      photo.style.opacity='0';
+      if(photo) photo.style.opacity='0';
       for(const key of axes)goal[key]=0;
       request();
     }
     function paintPhoto(now,dx,dy,sx,sy){
-      if(!w || !h || !ctx || (!quick && header.classList.contains('paper'))) {
-        photo.style.opacity='0';
-        return;
-      }
+      if(!w || !h || !ctx) return;
       const box = button.getBoundingClientRect();
       const rect={left:box.left+dx+w*(1-sx)/2,top:box.top+dy+h*(1-sy)/2};
       ctx.setTransform(photo.width/(w*sx),0,0,photo.height/(h*sy),0,0);
       ctx.clearRect(0,0,w*sx,h*sy);
-      let drawn=false;
-      if(detail.open) {
-        drawn=sample(ctx,detail.querySelector('.cover .chapterImage'),rect);
-      } else {
-        const pane=document.querySelector(innerWidth<840 && !quick ? '.pane.music' : '.pane.film');
-        drawn=sample(ctx,pane.querySelector('img.first'),rect);
-        drawn=sample(ctx,pane.querySelector('img.second'),rect) || drawn;
-      }
-      photo.style.opacity=drawn && over ? '.89' : '0';
+      const pane=document.querySelector('.pane.film');
+      let drawn=sample(ctx,pane.querySelector('img.first'),rect);
+      drawn=sample(ctx,pane.querySelector('img.second'),rect) || drawn;
+      photo.style.opacity=drawn && over ? '.28' : '0';
       lastSample=now;
     }
     function step(now){
@@ -902,7 +894,7 @@ if(window!==window.top && location.search==='?preview=footer'){
       let moving=false;
       // Substeps keep the damping consistent on both 60 and 120 Hz displays.
       for(const key of axes){
-        const k=goal.pull?480:390, drag=goal.pull?31:24;
+        const k=goal.pull?440:390, drag=goal.pull?36:32;
         for(let sub=0;sub<4;sub++){
           speed[key]+=(k*(goal[key]-value[key])-drag*speed[key])*dt/4;
           value[key]+=speed[key]*dt/4;
@@ -912,26 +904,24 @@ if(window!==window.top && location.search==='?preview=footer'){
         } else moving=true;
       }
       const {x,y,pull,press}=value;
-      const dx=x*Math.min(4,w*.056),dy=y*2.9;
-      const sx=1+pull*.038+.055*x*x-.024*y*y-press*.085;
-      const sy=1+pull*.05+.065*y*y-.024*x*x-press*.092;
+      const dx=x*(quick?1.45:1),dy=y*(quick?1:.68);
+      const sx=1+pull*.006+.01*x*x-.004*y*y-press*.022;
+      const sy=1+pull*.009+.012*y*y-.004*x*x-press*.024;
       lens.style.transform='translate3d('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px,0) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')';
-      lens.style.setProperty('--glint-x',(40+x*54).toFixed(1)+'%');
-      lens.style.setProperty('--glint-y',(15+y*57).toFixed(1)+'%');
-      lens.style.setProperty('--sweep',(126+x*78-y*48).toFixed(1)+'deg');
+      lens.style.setProperty('--glint-x',(38+x*37).toFixed(1)+'%');
+      lens.style.setProperty('--glint-y',(10+y*35).toFixed(1)+'%');
       lens.style.setProperty('--pull',Math.max(0,Math.min(1,pull)).toFixed(3));
-      // Refraction tightens as the pointer approaches the edge; no layout or hit-box movement.
-      const depth=Math.round(Math.min(63,h*1.4)*(.64+.22*pull+.22*Math.hypot(x,y)));
-      if(Number(warp.getAttribute('scale'))!==depth)warp.setAttribute('scale',depth);
       clearTimeout(nextSample);
-      if(over && !off && pull>.015 && (moving || now-lastSample>26)) paintPhoto(now,dx,dy,sx,sy);
+      if(ctx && over && !off && pull>.015 && (moving || now-lastSample>46)) {
+        warp.setAttribute('scale',Math.round(10+5*pull+5*Math.hypot(x,y)));
+        paintPhoto(now,dx,dy,sx,sy);
+      }
       if(moving)request();
       else if(over && !off) {
-        // Only a live slideshow can change behind a resting pointer.
-        if (!detail.open && (quick || !header.classList.contains('paper'))) nextSample=setTimeout(request,40);
+        if(ctx) nextSample=setTimeout(request,64);
       }
       else {
-        photo.style.opacity='0';
+        if(photo) photo.style.opacity='0';
         lens.removeAttribute('style');
         time=0;
       }
@@ -945,7 +935,7 @@ if(window!==window.top && location.search==='?preview=footer'){
     button.addEventListener('pointerup',e=>{pressed=false;if(e.pointerType==='touch')leave();else aim(e)});
     for(const name of ['pointerleave','pointercancel','lostpointercapture'])button.addEventListener(name,leave);
     function refresh() { if (over) request(); }
-    document.addEventListener('scroll',refresh,{capture:true,passive:true});
+    if(ctx) document.addEventListener('scroll',refresh,{capture:true,passive:true});
     window.addEventListener('resize',refresh);
     window.addEventListener('blur',leave);
     document.addEventListener('visibilitychange',leave);
