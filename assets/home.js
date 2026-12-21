@@ -18,6 +18,11 @@
   const glass = topBar.querySelector('.glass');
   let lastTone='', queued=0, lastTop;
   const scheduleBar=()=>{if (!queued) queued=requestAnimationFrame(sync)};
+  function restoreBar() {
+    cancelAnimationFrame(queued);
+    queued = 0;
+    sync();
+  }
   function sync(){
     queued=0;
     const inPage=modal.open;
@@ -235,6 +240,14 @@
       modal.classList.toggle('freshPage',!modal.open && !quietReturn);
       modal.dataset.branch=id;
       sheet.replaceChildren(tpl.content.cloneNode(true));
+      // On a cold mobile connection the entrance can finish before the cover arrives.
+      const cover = sheet.querySelector('.chapterImage');
+      if (!quietReturn && cover && !cover.complete && matchMedia('(max-width:839px), (pointer:coarse)').matches) {
+        cover.classList.add('loadingCover');
+        const show = () => cover.classList.remove('loadingCover');
+        cover.addEventListener('load',show,{once:true});
+        cover.addEventListener('error',show,{once:true});
+      }
       sheet.querySelector('h2').id = 'panelTitle';
       attachEnd(id);
       translate(sheet);
@@ -283,6 +296,8 @@
     else visit(id,false,null,true);
   });
   window.addEventListener('scroll', scheduleBar, {passive:true});
+  window.addEventListener('pageshow',restoreBar);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)restoreBar()});
   modal.addEventListener('scroll', scheduleBar,{passive:true});
   window.addEventListener('resize', () => {
     if (root.classList.contains('lock')) {
@@ -397,6 +412,7 @@
 (() => {
   const find = s => document.querySelector(s);
   const pointer = matchMedia('(min-width:840px) and (hover:hover) and (pointer:fine)');
+  if (matchMedia('(hover:none) and (pointer:coarse)').matches) return;
   const hero=find('.p-hero'), pair=find('.stillPair'), label=find('.p-hero__copy');
   const disc=find('.record'), film=find('.filmFrame');
   let current, which, mouse, hidden=false, busy=0, subtitle;
@@ -520,7 +536,8 @@
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',refresh);
   document.addEventListener('visibilitychange',refresh);
-  new MutationObserver(()=>sync()).observe(hero,{attributes:true,attributeFilter:['class']});
+  // Resume independently of the scroll renderer, including after history restoration.
+  window.addEventListener('scroll',()=>{if(mobile.matches) sync()},{passive:true});
   new MutationObserver(()=>sync()).observe(document.body,{attributes:true,attributeFilter:['class']});
   if(mobile.addEventListener)mobile.addEventListener('change',refresh);
   else mobile.addListener?.(refresh);
@@ -545,6 +562,7 @@
   }
   const blocks=[...document.querySelectorAll('.drift')].map(node=>({node,box:node.parentElement}));
   const frames=[...document.querySelectorAll('.pane .frames')];
+  const touchLayout=matchMedia('(max-width:839px), (pointer:coarse)');
   const clamp=v=>Math.min(1,Math.max(0,v));
   function smooth(x){const a=clamp(x);return a*a*(3-2*a)}
   function move(el,y){
@@ -554,6 +572,13 @@
   let height=0, top=0, distance=0, tick=0, phase=0, focus=0, last=0, prev=-1, refreshed=true, photoY=0, photoTime=0;
   function refresh(){refreshed=true;queue()}
   function queue(){if(!tick)tick=requestAnimationFrame(paint)}
+  // WebKit can discard a pending frame when a tab enters the page cache.
+  function resume(){
+    cancelAnimationFrame(tick);
+    tick=0;
+    photoTime=last=0;
+    if (!document.hidden) refresh();
+  }
   function read(y,H){
     refreshed=false;
     height=hero.offsetHeight;
@@ -563,14 +588,18 @@
     }
     const box=hall.getBoundingClientRect();
     top=box.top+y;
-    distance=Math.max(1,Math.min(H*.95,box.height*.965,document.documentElement.scrollHeight-top-4));
+    const available=document.documentElement.scrollHeight-top-4;
+    const span=touchLayout.matches ? H*.89 : Math.min(H*.95,box.height*.965);
+    distance=Math.max(1,Math.min(span,available));
   }
   function paint(now){
     tick=0;
-    const y=Math.max(0,scrollY),H=innerHeight,still=root.dataset.motion==='reduce';
+    const y=Math.max(0,scrollY),H=innerHeight,limited=root.dataset.motion==='reduce';
+    const compact=touchLayout.matches;
+    const still=limited && !compact;
+    const gentle=limited && compact;
     // Native momentum owns scrolling. Ease only the photographs, never the text or touch target.
-    const compact=innerWidth<840;
-    const jump=still || !compact || !photoTime || Math.abs(photoY-y)>H || Math.abs(photoY-y)<.3;
+    const jump=limited || !compact || !photoTime || Math.abs(photoY-y)>H || Math.abs(photoY-y)<.3;
     const dt=Math.min(72,now-photoTime);
     photoTime=now;
     photoY=jump ? y : photoY+(y-photoY)*(1-Math.exp(-dt/58));
@@ -583,32 +612,35 @@
       hero.classList.toggle('offstage',!onstage);
       if(onstage){
         const p=still?0:clamp(photoY/height);
-        const ease=smooth(p/.53), unit=compact?height*.5:height;
-        const inset=(compact?Math.min(26,innerWidth*.038):Math.min(56,innerWidth*.033))*ease;
-        const bend=(compact?24:42)*ease;
+        const ease=smooth(p/.53), unit=innerWidth<840 ? height*.5 : height;
+        const inset=(gentle?8:compact?Math.min(26,innerWidth*.038):Math.min(56,innerWidth*.033))*ease;
+        const bend=(gentle?14:compact?24:42)*ease;
         hero.style.setProperty('--crop',inset.toFixed(2)+'px');
         hero.style.setProperty('--curveY',bend.toFixed(2)+'px');
         for(let i=0;i<frames.length;i++){
-          const ratio=compact?(i===0?.48:.92):.88;
+          const ratio=innerWidth<840 ? (i===0 ? .48 : .92) : .88;
           const t=clamp(p/ratio);
-          const delta=unit*(compact?.153:.13)*t;
-          const scale=1+(compact?.062:.047)*t;
+          const delta=(gentle ? 6 : unit*(compact ? .153 : .13))*t;
+          const scale=limited ? 1 : 1+(compact ? .062 : .047)*t;
           frames[i].style.transform='translate3d(0,'+delta.toFixed(2)+'px,0) scale('+scale.toFixed(4)+')';
         }
       }
       for(const {node,start,h} of blocks){
         if(!still && (start>H+y+90||start+h<y-90))continue;
         const enter=H+photoY-start;
-        const alpha=still?1:.16+.84*smooth(enter/Math.max(1,Math.min(H*.34,h*.92)));
+        const ramp=compact?Math.min(H*.34,h*1.35):Math.min(H*.34,h*.92);
+        const startAlpha=gentle ? .32 : .16;
+        const alpha=still?1:startAlpha+(1-startAlpha)*smooth(enter/Math.max(1,ramp));
         if (node.style.opacity!==alpha.toFixed(3)) node.style.opacity=alpha.toFixed(3);
-        move(node,still?0:h*.297*(clamp(enter/(H+h))-.5));
+        const travel=gentle?10:h*.297;
+        move(node,still?0:travel*(clamp(enter/(H+h))-.5));
       }
     }
     // Static, low-resolution focus layers. No per-frame blur or changing layout.
     const target=still?1:clamp((H+y-top)/distance);
     if(phase!==target||focus!==target||update){
       const dt=Math.min(48,now-last||16);
-      const rate=1-Math.exp(-dt/151);
+      const rate=1-Math.exp(-dt/(gentle?95:151));
       focus=still||Math.abs(target-focus)<.0003 ? target : focus+(target-focus)*rate;
       phase=still||(focus===target&&Math.abs(target-phase)<.0005) ? target : phase+(focus-phase)*rate;
       last=now;
@@ -618,7 +650,7 @@
       style(stage,smooth((phase+.11)/1.06));
       style(soft,1-smooth((phase-.06)/.70));
       style(medium,1-smooth((phase-.27)/.675));
-      const view='scale('+(1+(1-alpha)*.037).toFixed(5)+')';
+      const view=limited?'none':'scale('+(1+(1-alpha)*.037).toFixed(5)+')';
       if(stage.style.transform!==view)stage.style.transform=view;
     }
   }
@@ -628,8 +660,9 @@
   }
   new MutationObserver(refresh).observe(body,{attributes:true,attributeFilter:['class']});
   window.addEventListener('scroll',queue,{passive:true});
-  for(const name of ['resize','pageshow'])window.addEventListener(name,refresh);
-  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('resize',refresh);
+  window.addEventListener('pageshow',resume);
+  document.addEventListener('visibilitychange',resume);
   window.addEventListener('artrealm:motion',()=>{finish();refresh()});
   window.addEventListener('load',refresh);
   document.fonts?.ready?.then(refresh);

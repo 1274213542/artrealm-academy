@@ -30,7 +30,7 @@ footer .brand .seal{display:none}
 .l-header{height:var(--header);z-index:20;position:fixed;inset:0 0 auto;display:flex;align-items:center;padding-inline:clamp(26px,2.9vw,58px);color:#fff;transition:color .16s;gap:clamp(22px,2vw,36px);font-size:15px;font-weight:500}
 .l-header .brand{margin-right:auto}
 .l-header .brand img{transition:filter .27s}
-.l-header:not(.paper) .brand img:first-child{filter:brightness(0) invert(1);clip-path:inset(0 0 0 32%)}
+.l-header:not(.paper) .wordmark img{filter:brightness(0) invert(1)}
 
 .mainnav,.tools,.toggle,.pill,.map-pin,.menuButton,.mainnav>a{display:flex;align-items:center}
 .mainnav{gap:clamp(26px,2.35vw,50px)}
@@ -183,7 +183,7 @@ footer{font-size:15px}
  .contacts{gap:10px}
 }
 @media(max-width:1020px){
- .mainnav{display:none}.l-header .brand{width:180px}.map-pin{display:flex}
+ .mainnav{display:none}.map-pin{display:flex}
  .language{border:0}.p-topClass__bodyItem{gap:13px}.p-topClass__bodyTitle{font-size:18px}
  .p-topClass__bodyContent{gap:7px}
  .r-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}.tabs{margin:0;gap:5px}
@@ -192,7 +192,7 @@ footer{font-size:15px}
 }
 @media(max-width:839px){
  :root{--pad:6.66vw;--header:72px}
- .l-header{padding:0 5vw;gap:10px}.l-header .brand{width:clamp(132px,32vw,158px)}
+ .l-header{padding:0 5vw;gap:10px}
  .tools{gap:12px}.map-pin{display:none}
  .menuButton{width:44px;height:44px;--length:19px;--space:3.5px}
  .pill{font-size:12px;height:31px;padding:0 13px}
@@ -235,7 +235,7 @@ footer{font-size:15px}
 }
 @media(max-width:570px){
  .pill{display:none}.language .toggle{font-size:13px;border:none}
- .menuButton{width:36px;height:36px}.l-header .brand{width:144px}.tools{gap:9px}
+ .menuButton{width:36px;height:36px}.tools{gap:9px}
  .p-topClass__bodyItem{gap:clamp(11px,4vw,21px);padding-right:14px}
  .p-topClass__bodyTitle{font-size:16px;white-space:nowrap}
  .p-topClass__bodyImg{min-width:105px;width:41%}
@@ -269,10 +269,16 @@ h1,h2,h3,strong{font-weight:400}
 .l-header{font-weight:400;padding-inline:40px;gap:28px;letter-spacing:.03em}
 .mainnav{gap:32px}
 .tools{gap:17px}
-.l-header .brand{width:218px}
+
 .wordmark{display:block;position:relative}
 html:lang(ja) .wordmark.zh,html:lang(zh) .wordmark.ja{display:none}
-.l-header:not(.paper) .wordmark.ja img:first-child{clip-path:inset(0 0 0 22%)}.wordmark.ja .seal{clip-path:inset(0 78% 0 0)}
+/* Keep a single fixed seal. Crop only the lettering from the two original lockups. */
+.l-header .headerSeal{clip-path:inset(0 82% 0 0)}
+.l-header .wordmark{position:absolute;inset:0;pointer-events:none}
+.l-header .wordmark.ja{clip-path:inset(0 0 0 18%)}
+.l-header .wordmark.zh{
+  width:63.656%;left:-4.31%;clip-path:inset(0 0 0 32%);
+}
 .brand{transition:opacity .3s}
 .brand:hover{opacity:.7}
 .pill,.language .toggle{height:30px;font-size:13px;line-height:1}
@@ -434,7 +440,7 @@ footer .brand:lang(ja){width:228px}
 .touch h2{font-weight:400}
 .fine{font:400 13px/1.8 var(--latin)}
 @media(min-width:840px) and (max-width:1250px){
- .l-header{gap:20px;padding-inline:24px}.l-header .brand{width:180px}.tools{gap:13px}.mainnav{gap:22px}
+ .l-header{gap:20px;padding-inline:24px}.tools{gap:13px}.mainnav{gap:22px}
  .menuButton{width:50px;height:50px}.pill{padding-inline:16px}.l-header{font-size:14px}
  .p-topClass__bodyItem{gap:20px}.p-topClass__bodyContent{gap:10px}.p-topClass__bodyTxt{font-size:14px}
  .p-topClass__bodyImg img{height:150px}
@@ -453,7 +459,7 @@ footer .brand:lang(ja){width:228px}
  .feature .heading{display:block}.feature .en{font-size:12px}
 }
 @media(max-width:839px){
- :root{--header:76px}.l-header{padding:0 6.67vw;gap:10px}.l-header .brand{width:150px}
+ :root{--header:76px}.l-header{padding:0 6.67vw;gap:10px}
  .tools{gap:14px}.pill.partner,.map-pin{display:none}
  .menuButton{width:42px;height:42px}.quick{gap:10px;padding:7px 12px;border-top-left-radius:14px}
  .quick a{width:30px;height:33px}.quick a svg,.quick a:first-child svg{width:22px;height:22px}
@@ -477,7 +483,7 @@ footer .brand:lang(ja){width:228px}
  .links{display:flex;gap:8px;align-items:flex-start;justify-self:end}.contacts{justify-content:space-between;gap:12px}.fine{font-size:12px}
 }
 @media(max-width:570px){
- .pill,.map-pin{display:none}.l-header{padding:0 5.5vw}.l-header .brand{width:142px}.tools{gap:9px}
+ .pill,.map-pin{display:none}.l-header{padding:0 5.5vw}.tools{gap:9px}
  .menuButton{width:38px;height:38px}.tabs{margin:15px 0 0}.p-topClass__bodyItem{gap:4vw}
  .r-title{margin-bottom:18px}.school{padding:20px 0}.p-topClass__bodyTitle{font-size:17px;margin:0}
  .cap{padding:17px 16px}.feature .heading{display:block}.feature .heading h2{font-size:20px}.featureDesc{font-size:13px;margin-top:5px}
@@ -491,8 +497,8 @@ footer .brand:lang(ja){width:228px}
 body{background:var(--paper)}
 /* Wordmarks keep the original graphics on light and dark photos. */
 .wordmark.ja .seal{clip-path:inset(0 82% 0 0)}
-.l-header:not(.paper) .wordmark.ja img:first-child,.endPaper .brand .wordmark.ja img:first-child{clip-path:inset(0 0 0 18%)}
-.l-header .brand:lang(ja){width:clamp(195px,17.5vw,256px)}
+.endPaper .brand .wordmark.ja img:first-child{clip-path:inset(0 0 0 18%)}
+.l-header .brand{width:clamp(195px,17.5vw,256px)}
 .wordmark img{height:auto}
 
 /* The section edge moves independently of the photos. */
@@ -511,7 +517,7 @@ body{background:var(--paper)}
  .p-hero__bg .pane .touchLink{clip-path:none;position:absolute;z-index:3;display:flex;align-items:center;gap:17px;width:max-content;height:48px;color:white;left:var(--pad);bottom:50px;font-size:17px;letter-spacing:.1em;font-weight:400;line-height:1.5;text-shadow:0 1px 6px #1116}
  }
 @media(max-width:839px){
- .l-header .brand:lang(ja){width:clamp(154px,43vw,210px)}
+ .l-header .brand{width:clamp(154px,43vw,210px)}
  .p-hero{height:100svh;min-height:526px}
  .p-hero__contents{left:0;width:100%;top:50%;text-align:center}
  .p-hero__copy{margin:0;text-align:center;font-size:clamp(21px,6.25vw,34px);line-height:1.5;letter-spacing:.067em}
@@ -525,7 +531,7 @@ body{background:var(--paper)}
  .quick{padding:6px 10px 5px 13px;gap:8px}
 }
 @media(max-width:366px){
- .l-header .brand:lang(ja){width:141px}
+ .l-header .brand{width:141px}
  .l-header{padding:0 4.9vw}
  .tools{gap:4px}
  .quick a svg{height:20px;width:20px}
@@ -911,7 +917,7 @@ footer:before{height:min(28vw,190px)}
  #detail .tools{gap:11px}
  #detail .mainnav{gap:18px}
  #detail .pill{padding-inline:14px}
- #detail .l-header .brand:lang(ja){width:179px}
+ #detail .l-header .brand{width:179px}
 }
 @media(max-width:839px){
  #detail .l-header.onPage #close{width:36px;margin-left:-10px;margin-right:-7px}
@@ -934,14 +940,13 @@ footer:before{height:min(28vw,190px)}
 }
 @media(max-width:450px){
  #detail .l-header{padding-inline:4.9vw;gap:8px}
- #detail .l-header .brand:lang(ja){width:clamp(135px,40vw,176px)}
- #detail .l-header .brand:lang(zh){width:clamp(120px,36vw,158px)}
+ #detail .l-header .brand{width:clamp(135px,40vw,176px)}
  #detail .tools{gap:6px}
  #detail .l-header .language .toggle{padding-inline:5px}
 }
 @media(max-width:358px){
  #detail .l-header{padding-inline:4vw;gap:4px}
- #detail .l-header .brand:lang(ja){width:129px}
+ #detail .l-header .brand{width:129px}
  #detail .tools{gap:4px}
  #detail .l-header.onPage #close{margin-left:-6px;margin-right:-4px;width:30px}
  #sheet>.chapter .majorlinks a{grid-template-columns:64px 1fr 16px;gap:12px}
@@ -1566,13 +1571,35 @@ html.floatingScroll::-webkit-scrollbar,
 :root[data-motion=reduce] *, :root[data-motion=reduce] *::before, :root[data-motion=reduce] *::after {
   scroll-behavior:auto!important;animation:none!important;transition:none!important
 }
-:root[data-motion=reduce] :is(.curtain,.cursorLayer,.endStill .fog,.endStill .haze) { display:none!important }
+:root[data-motion=reduce] :is(.curtain,.cursorLayer) { display:none!important }
 .p-hero.timedSlides .pane .second { animation:none;transition:none }
 :root[data-motion=reduce] .p-hero:not(.timedSlides) .pane img.second { opacity:0!important }
-:root[data-motion=reduce] .endStill { opacity:1!important;filter:none!important }
-:root[data-motion=reduce] .stillPair { clip-path:none }
+@media (min-width:840px) and (pointer:fine) {
+  :root[data-motion=reduce] .endStill :is(.fog,.haze) { display:none!important }
+  :root[data-motion=reduce] .endStill { opacity:1!important;filter:none!important }
+  :root[data-motion=reduce] .stillPair { clip-path:none }
+}
 :root[data-motion=reduce] .p-hero .pane .frames { inset:-8% 0 -1% }
 :root[data-motion=reduce] :is(.p-topClass__bodyImg,.pairTap,.feature,.qr) img { scale:1!important }
+
+/* Keep page changes legible on touch screens without zooming reduced-motion content. */
+@media (max-width:839px),(pointer:coarse) {
+  :root[data-motion=full] #detail[open].freshPage #sheet { animation-duration:.56s }
+  :root[data-motion=full] #detail:not(.returnTrip) #sheet>.chapter .chapterImage { animation-duration:1.04s }
+  :root[data-motion=full] #detail:not(.returnTrip) #sheet :is(.plate,.indexBody) { animation-duration:.72s }
+  :root[data-motion=reduce] #detail[open].freshPage #sheet {
+    animation:doorway .32s ease-out both!important;
+  }
+  :root[data-motion=reduce] #detail:not(.returnTrip) #sheet .chapterImage {
+    animation:enterLight .48s ease-out both!important;
+  }
+  :root[data-motion=reduce] #detail:not(.returnTrip) #sheet :is(.plate,.indexBody,.dialogues,.deskTitle,.twoLeaves,.storyCopy) {
+    animation:enterLight .38s .045s ease-out both!important;
+  }
+  :root #detail:not(.returnTrip) #sheet>.chapter .chapterImage.loadingCover {
+    animation-play-state:paused!important;
+  }
+}
 
 /* The last shortcut's label opens into the page. */
 .quick a:last-of-type .tip { left:auto;right:-7px;transform:translateY(6px) }
@@ -1674,6 +1701,12 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
   .l-header:is(.paper,.menuOpen) .tools .lensHost:hover .liquidLens { --mist:rgb(220 234 243 / .62);--rim:rgb(100 128 149 / .24) }
 }
 
+@media (max-width:839px),(pointer:coarse) {
+  .liquidLens { --rim:rgb(244 250 255 / .14) }
+  .liquidLens:before { box-shadow:inset 0 0 0 1px var(--rim),inset 0 1px 1px #ffffff12 }
+  .l-header:is(.paper,.menuOpen) .tools .liquidLens { --rim:rgb(91 119 139 / .085) }
+  .p-hero .quick .liquidLens { --rim:rgb(242 250 255 / .21) }
+}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .liquidLens { background:#284355;backdrop-filter:none!important;-webkit-backdrop-filter:none!important }
   .liquidLens:before,.liquidLens canvas {display:none}
