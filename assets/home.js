@@ -696,3 +696,78 @@ if(window!==window.top && location.search==='?preview=footer'){
   mode.addEventListener?.('change',configure);
   configure();
 })();
+
+// Refract the surface near its rim. A normal frosted backdrop works without SVG filters.
+(() => {
+  const surfaces = document.querySelectorAll('.tools .pill,.tools .map-pin,.tools .menuButton,.tools .language .toggle,.p-hero .quick');
+  const highlight = matchMedia('(hover:hover) and (pointer:fine)');
+  surfaces.forEach(el => {
+    el.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse' || !highlight.matches || document.documentElement.dataset.motion === 'reduce') return;
+      const box = el.getBoundingClientRect();
+      const x = Math.max(0,Math.min(1,(event.clientX-box.left)/box.width));
+      const y = Math.max(0,Math.min(1,(event.clientY-box.top)/box.height));
+      el.style.setProperty('--glint-x',Math.round(100*x)+'%');
+      el.style.setProperty('--glint-y',Math.round(80*y-34)+'%');
+    },{passive:true});
+    el.addEventListener('pointerleave',()=>{
+      el.style.removeProperty('--glint-x');
+      el.style.removeProperty('--glint-y');
+    });
+  });
+
+  // Use small, reusable displacement maps on fine-pointer Chromium. Never sample page photos in JS.
+  if (!window.ResizeObserver || !window.chrome || !highlight.matches ||
+      !CSS.supports('backdrop-filter','url(#lens)') || !window.SVGFEDisplacementMapElement) return;
+  const svg = (name, props) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg',name);
+    for (const [key,value] of Object.entries(props)) el.setAttribute(key,value);
+    return el;
+  };
+  const defs = svg('svg',{width:0,height:0,'aria-hidden':'true',style:'position:absolute;pointer-events:none'});
+  document.body.append(defs);
+  function draw(w,h){
+    const canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext('2d');
+    const pixels=ctx.createImageData(w,h);
+    const r=Math.min(w,h)/2, band=Math.min(10,r*.55);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const dx=x+.5-Math.max(r,Math.min(w-r,x+.5)),dy=y+.5-h/2;
+      const radius=Math.hypot(dx,dy);
+      const strength=Math.max(0,1-(r-radius)/band);
+      const bend=112*strength*strength/Math.max(1,radius);
+      const i=4*(w*y+x);
+      pixels.data[i]=128-dx*bend;
+      pixels.data[i+1]=128-dy*bend;
+      pixels.data[i+2]=128;
+      pixels.data[i+3]=255;
+    }
+    ctx.putImageData(pixels,0,0);
+    return canvas.toDataURL();
+  }
+  const observer = new ResizeObserver(entries=>{
+    for(const {target} of entries){
+      const w=target.offsetWidth,h=target.offsetHeight;
+      if(!w||!h)continue;
+      const id=target.dataset.lens;
+      if(!id)continue;
+      const filter=document.getElementById(id);
+      const image=filter.firstElementChild;
+      if(image.getAttribute('width')==w && image.getAttribute('height')==h)continue;
+      image.setAttribute('width',w);
+      image.setAttribute('height',h);
+      image.setAttribute('href',draw(w,h));
+    }
+  });
+  surfaces.forEach((el,n)=>{
+    const id='realmLens'+n;
+    const filter=svg('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
+    filter.append(svg('feImage',{x:0,y:0,preserveAspectRatio:'none',result:'rim'}),
+      svg('feDisplacementMap',{in:'SourceGraphic',in2:'rim',xChannelSelector:'R',yChannelSelector:'G',scale:15}));
+    defs.append(filter);
+    el.dataset.lens=id;
+    el.style.setProperty('--refraction','url(#'+id+')');
+    observer.observe(el);
+  });
+})();
