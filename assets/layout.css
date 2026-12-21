@@ -1,0 +1,73 @@
+/* Codex · 2026-12-21 · Hero and department cards */
+.p-hero {
+  position: relative;
+  height: 85vh;
+}
+.p-hero__bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  z-index: 1;
+}
+.p-hero__bg > .pane {
+  flex: 1 1 0;
+  display: block;
+}
+.p-hero__contents {
+  position: absolute;
+  inline-size: 85%;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+}
+.p-topClass__head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.p-topClass__title {
+  font-size: 26px;
+  line-height: 42px;
+}
+.p-topClass__body {
+  display: flex;
+  gap: 24px;
+}
+.p-topClass__line { inline-size: 1px }
+.p-topClass__bodyItem {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  padding-inline-end: 16px;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.p-topClass__bodyImg {
+  flex-shrink: 0;
+  width: clamp(150px,17vw,245px);
+  overflow: hidden;
+}
+.p-topClass__bodyContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.p-topClass__bodyTitle { font-size: 20px; line-height: 30px; margin-bottom: 4px }
+.p-topClass__bodyArrow {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.p-topClass__bodyArrow svg { width: 10px; fill: var(--accent) }
+.p-topClass__bodyImg img { transition: scale .3s ease }
+.p-topClass__bodyContent * { transition: color .3s, background-color .3s, fill .3s }
+@media (max-width:839px) {
+  .p-topClass__head,.p-topClass__body { flex-direction: column }
+  .p-topClass__head { align-items: flex-start }
+  .p-topClass__bodyTxt { display: none }
+}
+
