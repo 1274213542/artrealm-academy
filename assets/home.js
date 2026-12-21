@@ -696,78 +696,186 @@ if(window!==window.top && location.search==='?preview=footer'){
   mode.addEventListener?.('change',configure);
   configure();
 })();
-
-// Refract the surface near its rim. A normal frosted backdrop works without SVG filters.
+// The lens moves independently. Buttons, focus targets and glyphs keep their original geometry.
 (() => {
-  const surfaces = document.querySelectorAll('.tools .pill,.tools .map-pin,.tools .menuButton,.tools .language .toggle,.p-hero .quick');
-  const highlight = matchMedia('(hover:hover) and (pointer:fine)');
-  surfaces.forEach(el => {
-    el.addEventListener('pointermove', event => {
-      if (event.pointerType !== 'mouse' || !highlight.matches || document.documentElement.dataset.motion === 'reduce') return;
-      const box = el.getBoundingClientRect();
-      const x = Math.max(0,Math.min(1,(event.clientX-box.left)/box.width));
-      const y = Math.max(0,Math.min(1,(event.clientY-box.top)/box.height));
-      el.style.setProperty('--glint-x',Math.round(100*x)+'%');
-      el.style.setProperty('--glint-y',Math.round(80*y-34)+'%');
-    },{passive:true});
-    el.addEventListener('pointerleave',()=>{
-      el.style.removeProperty('--glint-x');
-      el.style.removeProperty('--glint-y');
-    });
-  });
-
-  // Use small, reusable displacement maps on fine-pointer Chromium. Never sample page photos in JS.
-  if (!window.ResizeObserver || !window.chrome || !highlight.matches ||
-      !CSS.supports('backdrop-filter','url(#lens)') || !window.SVGFEDisplacementMapElement) return;
-  const svg = (name, props) => {
+  const targets = document.querySelectorAll('.tools .pill,.tools .map-pin,.tools .menuButton,.tools .language .toggle,.p-hero .quick');
+  const header = document.querySelector('.l-header');
+  const detail = document.getElementById('detail');
+  const transparent = matchMedia('(prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active)');
+  const paused = () => document.hidden || transparent.matches || document.documentElement.dataset.motion === 'reduce';
+  const clamp = n => Math.max(-1,Math.min(1,n));
+  const svg = (name,attrs) => {
     const el = document.createElementNS('http://www.w3.org/2000/svg',name);
-    for (const [key,value] of Object.entries(props)) el.setAttribute(key,value);
+    for(const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
     return el;
   };
   const defs = svg('svg',{width:0,height:0,'aria-hidden':'true',style:'position:absolute;pointer-events:none'});
   document.body.append(defs);
-  function draw(w,h){
-    const canvas=document.createElement('canvas');
-    canvas.width=w;canvas.height=h;
-    const ctx=canvas.getContext('2d');
-    const pixels=ctx.createImageData(w,h);
-    const r=Math.min(w,h)/2, band=Math.min(10,r*.55);
-    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
-      const dx=x+.5-Math.max(r,Math.min(w-r,x+.5)),dy=y+.5-h/2;
-      const radius=Math.hypot(dx,dy);
-      const strength=Math.max(0,1-(r-radius)/band);
-      const bend=112*strength*strength/Math.max(1,radius);
-      const i=4*(w*y+x);
-      pixels.data[i]=128-dx*bend;
-      pixels.data[i+1]=128-dy*bend;
-      pixels.data[i+2]=128;
-      pixels.data[i+3]=255;
+
+  // Signed distance to a capsule. A steep shoulder folds the outer image into the
+  // rim, while the shallow centre leaves the underlying photograph recognizable.
+  function displacement(w,h){
+    const map = document.createElement('canvas');
+    map.width = w; map.height = h;
+    const ctx = map.getContext('2d'), pixels = ctx.createImageData(w,h);
+    const r = Math.min(w,h)/2;
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+      const dx = x+.5-Math.max(r,Math.min(w-r,x+.5)), dy = y+.5-h/2;
+      const length = Math.hypot(dx,dy);
+      const edge = Math.max(0,Math.min(1,(r-length)/Math.min(13,r*.64)));
+      const curve = Math.pow(1-edge,1.8)*Math.sin(Math.min(1,edge*7)*Math.PI/2);
+      const k = (x+y*w)*4, bend = 121*curve/Math.max(1,length);
+      pixels.data[k]   = 128-dx*bend - 9*(x/w-.5);
+      pixels.data[k+1] = 128-dy*bend - 9*(y/h-.5);
+      pixels.data[k+2] = 128;
+      pixels.data[k+3] = 255;
     }
     ctx.putImageData(pixels,0,0);
-    return canvas.toDataURL();
+    return map.toDataURL();
   }
-  const observer = new ResizeObserver(entries=>{
-    for(const {target} of entries){
-      const w=target.offsetWidth,h=target.offsetHeight;
-      if(!w||!h)continue;
-      const id=target.dataset.lens;
-      if(!id)continue;
-      const filter=document.getElementById(id);
-      const image=filter.firstElementChild;
-      if(image.getAttribute('width')==w && image.getAttribute('height')==h)continue;
-      image.setAttribute('width',w);
-      image.setAttribute('height',h);
-      image.setAttribute('href',draw(w,h));
-    }
-  });
-  surfaces.forEach((el,n)=>{
-    const id='realmLens'+n;
-    const filter=svg('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
-    filter.append(svg('feImage',{x:0,y:0,preserveAspectRatio:'none',result:'rim'}),
-      svg('feDisplacementMap',{in:'SourceGraphic',in2:'rim',xChannelSelector:'R',yChannelSelector:'G',scale:15}));
+
+  // Draw just the control-sized crop, accounting for object-fit, parallax, the
+  // two separate slide timings and the scale/position of the current cover.
+  function sample(ctx,photo,rect){
+    if (!photo?.naturalWidth) return false;
+    const css = getComputedStyle(photo), alpha = Number(css.opacity);
+    if (!alpha) return false;
+    const box = photo.getBoundingClientRect();
+    const scale = Math.max(box.width/photo.naturalWidth,box.height/photo.naturalHeight);
+    const w = photo.naturalWidth*scale, h = photo.naturalHeight*scale;
+    const [px,py] = css.objectPosition.split(' ').map(v=>parseFloat(v)/100);
+    const x = box.left + (box.width-w)*px - rect.left;
+    const y = box.top + (box.height-h)*py - rect.top;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(photo,x,y,w,h);
+    return true;
+  }
+
+  targets.forEach((button,index)=>{
+    const lens = document.createElement('span');
+    lens.className = 'liquidLens';
+    lens.setAttribute('aria-hidden','true');
+    const photo = document.createElement('canvas');
+    lens.append(photo);
+    button.append(lens);
+    button.classList.add('lensHost');
+    const quick = button.classList.contains('quick');
+    const ctx = photo.getContext('2d');
+    const id = 'realmRim'+index;
+    const filter = svg('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
+    const field = svg('feImage',{x:0,y:0,width:'100%',height:'100%',preserveAspectRatio:'none',result:'field'});
+    const warp = svg('feDisplacementMap',{in:'SourceGraphic',in2:'field',xChannelSelector:'R',yChannelSelector:'G',scale:38});
+    filter.append(field,warp);
     defs.append(filter);
-    el.dataset.lens=id;
-    el.style.setProperty('--refraction','url(#'+id+')');
-    observer.observe(el);
+    photo.style.filter='url(#'+id+') saturate(1.1) brightness(.84)';
+    let w=0,h=0;
+    function size(){
+      w=button.offsetWidth;h=button.offsetHeight;
+      if(!w || !h) return;
+      const dpr=2;
+      photo.width=Math.round(w*dpr); photo.height=Math.round(h*dpr);
+      field.setAttribute('href',displacement(photo.width,photo.height));
+      warp.setAttribute('scale',Math.min(42,h));
+    }
+    if(window.ResizeObserver) new ResizeObserver(size).observe(button);
+    else window.addEventListener('resize',size);
+    size();
+    let frame=0, time=0, lastSample=0, nextSample=0, over=false, pressed=false;
+    const axes = ['x','y','pull','press'];
+    const value={x:0,y:0,pull:0,press:0}, speed={...value}, goal={...value};
+    function request(){if(!frame) frame=requestAnimationFrame(step)}
+    function aim(e){
+      if(paused() || !over) return;
+      const b = button.getBoundingClientRect();
+      goal.x=clamp(2*(e.clientX-b.left)/b.width-1);
+      goal.y=clamp(2*(e.clientY-b.top)/b.height-1);
+      goal.pull=1;
+      goal.press=pressed?1:0;
+      request();
+    }
+    function leave(){
+      if(!over && !pressed && !frame && value.pull===0)return;
+      over=pressed=false;
+      photo.style.opacity='0';
+      for(const key of axes)goal[key]=0;
+      request();
+    }
+    function paintPhoto(now,dx,dy,sx,sy){
+      if(!w || !h || !ctx || (!quick && header.classList.contains('paper'))) {
+        photo.style.opacity='0';
+        return;
+      }
+      const box = button.getBoundingClientRect();
+      const rect={left:box.left+dx+w*(1-sx)/2,top:box.top+dy+h*(1-sy)/2};
+      ctx.setTransform(photo.width/(w*sx),0,0,photo.height/(h*sy),0,0);
+      ctx.clearRect(0,0,w*sx,h*sy);
+      let drawn=false;
+      if(detail.open) {
+        drawn=sample(ctx,detail.querySelector('.cover .chapterImage'),rect);
+      } else {
+        const pane=document.querySelector(innerWidth<840 && !quick ? '.pane.music' : '.pane.film');
+        drawn=sample(ctx,pane.querySelector('img.first'),rect);
+        drawn=sample(ctx,pane.querySelector('img.second'),rect) || drawn;
+      }
+      photo.style.opacity=drawn && over ? '.89' : '0';
+      lastSample=now;
+    }
+    function step(now){
+      frame=0;
+      const off=paused();
+      if(off) { over=pressed=false;for(const key of axes)goal[key]=0 }
+      const dt=Math.min(.032,(now-time)/1000||.016);
+      time=now;
+      let moving=false;
+      // Substeps keep the damping consistent on both 60 and 120 Hz displays.
+      for(const key of axes){
+        const k=goal.pull?480:390, drag=goal.pull?31:24;
+        for(let sub=0;sub<4;sub++){
+          speed[key]+=(k*(goal[key]-value[key])-drag*speed[key])*dt/4;
+          value[key]+=speed[key]*dt/4;
+        }
+        if(off || (Math.abs(goal[key]-value[key])<.001 && Math.abs(speed[key])<.02)){
+          value[key]=goal[key];speed[key]=0;
+        } else moving=true;
+      }
+      const {x,y,pull,press}=value;
+      const dx=x*Math.min(4,w*.056),dy=y*2.9;
+      const sx=1+pull*.038+.055*x*x-.024*y*y-press*.085;
+      const sy=1+pull*.05+.065*y*y-.024*x*x-press*.092;
+      lens.style.transform='translate3d('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px,0) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')';
+      lens.style.setProperty('--glint-x',(40+x*54).toFixed(1)+'%');
+      lens.style.setProperty('--glint-y',(15+y*57).toFixed(1)+'%');
+      lens.style.setProperty('--sweep',(126+x*78-y*48).toFixed(1)+'deg');
+      lens.style.setProperty('--pull',Math.max(0,Math.min(1,pull)).toFixed(3));
+      // Refraction tightens as the pointer approaches the edge; no layout or hit-box movement.
+      const depth=Math.round(Math.min(63,h*1.4)*(.64+.22*pull+.22*Math.hypot(x,y)));
+      if(Number(warp.getAttribute('scale'))!==depth)warp.setAttribute('scale',depth);
+      clearTimeout(nextSample);
+      if(over && !off && pull>.015 && (moving || now-lastSample>26)) paintPhoto(now,dx,dy,sx,sy);
+      if(moving)request();
+      else if(over && !off) {
+        // Only a live slideshow can change behind a resting pointer.
+        if (!detail.open && (quick || !header.classList.contains('paper'))) nextSample=setTimeout(request,40);
+      }
+      else {
+        photo.style.opacity='0';
+        lens.removeAttribute('style');
+        time=0;
+      }
+    }
+    button.addEventListener('pointerenter',e=>{
+      if(e.pointerType==='touch')return;
+      over=true;aim(e);
+    });
+    button.addEventListener('pointermove',aim,{passive:true});
+    button.addEventListener('pointerdown',e=>{over=pressed=true;aim(e)},{passive:true});
+    button.addEventListener('pointerup',e=>{pressed=false;if(e.pointerType==='touch')leave();else aim(e)});
+    for(const name of ['pointerleave','pointercancel','lostpointercapture'])button.addEventListener(name,leave);
+    function refresh() { if (over) request(); }
+    document.addEventListener('scroll',refresh,{capture:true,passive:true});
+    window.addEventListener('resize',refresh);
+    window.addEventListener('blur',leave);
+    document.addEventListener('visibilitychange',leave);
+    window.addEventListener('artrealm:motion',leave);
   });
 })();

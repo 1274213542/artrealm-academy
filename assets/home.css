@@ -54,7 +54,7 @@ footer .brand .seal{display:none}
   transition:transform .28s cubic-bezier(.22,.68,.22,1);
 }
 .menuButton i:first-child{--offset:calc(-1 * var(--space));--angle:45deg}
-.menuButton i:last-child{--offset:var(--space);--angle:-45deg}
+.menuButton i:last-of-type{--offset:var(--space);--angle:-45deg}
 .menuButton[aria-expanded=true] i{transform:translate(-50%,-50%) translateY(0) rotate(var(--angle))}
 .dropdown{position:relative}
 .language{border-left:1px solid rgb(180 190 202/.5);padding-left:clamp(18px,1.8vw,32px)}
@@ -1593,8 +1593,8 @@ html.floatingScroll::-webkit-scrollbar,
 :root[data-motion=reduce] :is(.p-topClass__bodyImg,.pairTap,.feature,.qr) img { scale:1!important }
 
 /* The last shortcut's label opens into the page. */
-.quick a:last-child .tip { left:auto;right:-7px;transform:translateY(6px) }
-.quick a:last-child:is(:hover,:focus-visible) .tip { transform:translateY(0) }
+.quick a:last-of-type .tip { left:auto;right:-7px;transform:translateY(6px) }
+.quick a:last-of-type:is(:hover,:focus-visible) .tip { transform:translateY(0) }
 body.lock .l-header { right:var(--scroll-gap,0px) }
 
 /* The open menu has a plain reading surface. */
@@ -1640,38 +1640,74 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
 }
 
 
-/* Photo controls. Background sampling is separate from type, icons and hit targets. */
-.l-header .tools :is(.pill,.menuButton,.map-pin,.language .toggle),
-.p-hero .quick {
-  --tint-glass:rgba(16,27,36,.41);
-  --glint-x:30%;
-  --glint-y:-12%;
-  --light:rgba(255,255,255,.26);
-  --rim:rgba(245,251,255,.32);
-  --shadow:rgba(15,25,35,.18);
+/* The glass is a separate, non-interactive plane beneath the type and icons. */
+.l-header .tools .lensHost, .p-hero .quick.lensHost {
+  isolation:isolate;
+  background:none;box-shadow:none;color:white;
   border-radius:100px;
-  background-color:var(--tint-glass);
-  background-image:radial-gradient(ellipse 76% 110% at var(--glint-x) var(--glint-y), var(--light),transparent 78%),
-    linear-gradient(155deg,#ecf6ff13 3%,transparent 54%,#d9efff1e 100%);
-  box-shadow:inset 0 0 0 1px var(--rim),inset .5px 1px 1px #ffffff91,
-    inset -.5px -1px 1px #d7ecff60,inset 0 -3px 6px #d5ecff12,0 4px 14px var(--shadow);
-  color:white;
-  text-shadow:0 1px 4px #0005;
-  -webkit-backdrop-filter:blur(9px) saturate(1.38);
-  backdrop-filter:var(--refraction, ) blur(6px) saturate(1.38);
-  transition:background-color .28s ease,color .22s,box-shadow .24s,scale .28s cubic-bezier(.22,.68,.25,1.32);
+  text-shadow:0 1px 3px #0b1427ad;
+  transition:color .2s ease;
 }
+.l-header .tools .lensHost { position:relative }
 .l-header .tools :is(.pill,.language .toggle,.map-pin) { border:0;min-height:34px }
 .l-header .tools .language .toggle { padding-inline:14px }
 .l-header .tools .map-pin { width:34px }
-.l-header .tools .menuButton { --tint-glass:rgba(22,31,37,.32) }
-.l-header.paper .tools :is(.pill,.menuButton,.map-pin,.language .toggle) {
-  --tint-glass:#e6eef474;--shadow:#18324910;--rim:#566e831f;
-  color:#1d303f;text-shadow:none;
+.l-header.paper .tools .lensHost { color:#182f40;text-shadow:none }
+.liquidLens {
+  --glint-x:29%;--glint-y:-9%;--sweep:126deg;--pull:0;
+  --shade:rgb(12 23 33 / .39);
+  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  border-radius:inherit;
+  -webkit-backdrop-filter:blur(2px) saturate(1.25);
+  backdrop-filter:blur(2px) saturate(1.25);
+  box-shadow:0 3px 12px #08132327,0 1px 2px #10202e12;
+  transition:box-shadow .24s;
 }
-.l-header .tools .menuButton[aria-expanded=true],
-.l-header .tools .language .toggle[aria-expanded=true] {
-  --tint-glass:#253444df;--shadow:#112c421c;color:white;
+.liquidLens canvas, .liquidLens:before, .liquidLens:after {
+  position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;
+  pointer-events:none;
+}
+.liquidLens canvas { opacity:0;transition:opacity .105s ease;display:block }
+.liquidLens:before {
+  content:"";z-index:1;border-radius:inherit;
+  background:
+    radial-gradient(ellipse 31% 65% at calc(100% - var(--glint-x)) calc(100% - var(--glint-y)),rgb(215 239 255 / calc(.19 * var(--pull))),transparent 95%),
+    radial-gradient(ellipse 55% 95% at var(--glint-x) var(--glint-y),rgb(255 255 255 / calc(.16 + .18 * var(--pull))),transparent 89%),
+    linear-gradient(var(--sweep),#edf8ff26,transparent 31% 66%,#dbf3ff24),
+    var(--shade);
+  box-shadow:inset 0 1px 1px #fff5,inset 0 -1px 2px #def4ff5c,
+    inset 0 0 4px #edfaff30,inset 0 -3px 8px #bddefb21;
+}
+.liquidLens:after {
+  content:"";z-index:2;border-radius:inherit;padding:calc(1px + .6px * var(--pull));
+  background:radial-gradient(ellipse 35% 70% at var(--glint-x) var(--glint-y),#fff,transparent),
+    linear-gradient(var(--sweep),#fff 1%,#ffffff84 21%,#d6e2f82e 43%,#d3eeff28 62%,#f5fcffde 91%,#fff 99%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+.l-header.paper .tools .liquidLens {
+  --shade:linear-gradient(158deg,#d1e4f076,#ffffffa6 60%,#adc7d854);
+  box-shadow:inset 0 0 0 1px #37617c21,0 3px 10px #18334b14;
+}
+.l-header .tools .lensHost[aria-expanded=true] { color:white }
+.l-header .tools .lensHost[aria-expanded=true] .liquidLens { --shade:rgb(20 39 55 / .78) }
+.l-header .tools .lensHost:active,.p-hero .quick.lensHost:active {opacity:1}
+@media(hover:hover) and (pointer:fine) {
+  .lensHost:hover .liquidLens { box-shadow:0 5px 13px #0a172939,0 1px 3px #05233329 }
+  .l-header.paper .tools .lensHost:not([aria-expanded=true]):hover .liquidLens {
+    --shade:linear-gradient(var(--sweep),#9ebfcf66,#f2faffb8 50%,#abcadc6b);
+    box-shadow:inset 0 0 0 1px #68859b52,0 4px 12px #0a17291f;
+  }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .liquidLens { background:#1f3242;backdrop-filter:none;-webkit-backdrop-filter:none }
+  .liquidLens:before,.liquidLens:after,.liquidLens canvas {display:none}
+  .l-header.paper .tools .lensHost {color:white}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .liquidLens {background:#253544d9}
+  .l-header.paper .tools .liquidLens {background:#e9f0f4}
 }
 .l-header .pop {
   border:1px solid #fff9;border-radius:17px;background:rgba(247,250,252,.91);
@@ -1680,10 +1716,10 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
   box-shadow:0 12px 32px #10243920, inset 0 0 0 1px #405e7610;
 }
 .l-header .pop :is(a,button) { border-radius:7px }
-.p-hero .quick {
+.p-hero .quick.lensHost {
   right:clamp(24px,3vw,42px);bottom:clamp(24px,3.6vh,40px);
   padding:6px 11px;gap:3px;
-  --tint-glass:rgba(20,31,42,.46);
+
 }
 .p-hero .quick a {
   width:44px;height:44px;color:white;border-radius:50%;
@@ -1694,38 +1730,23 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
 .p-hero .quick a:first-child svg g { fill:#2c3741 }
 .p-hero .quick .tip { text-shadow:none }
 @media(hover:hover) and (pointer:fine){
-  .l-header .tools :is(.pill,.menuButton,.map-pin,.language .toggle):is(:hover,:focus-visible) {
-    --tint-glass:rgba(21,37,50,.60);--light:#fff4;--rim:#f2fbff88;
-    color:white;scale:1.035;
-  }
-  .l-header.paper .tools :is(.pill,.menuButton,.map-pin,.language .toggle):is(:hover,:focus-visible) {
-    --tint-glass:#1d3141de;
-  }
   .p-hero .quick a:is(:hover,:focus-visible) { background:#f1f8ff23;color:white }
 }
-.l-header .tools :is(.pill,.menuButton,.map-pin,.language .toggle):active,
 .p-hero .quick a:active { opacity:1;scale:.95;transition-duration:.1s }
 @media(max-width:839px) {
-  .p-hero .quick { right:5vw;bottom:max(22px,env(safe-area-inset-bottom));padding:4px 7px;gap:0 }
+  .p-hero .quick.lensHost { right:5vw;bottom:max(22px,env(safe-area-inset-bottom));padding:4px 7px;gap:0 }
   .p-hero .quick a { width:41px;height:41px }
   .p-hero .quick a svg,.p-hero .quick a:first-child svg { width:21px;height:21px }
   .l-header .tools .language .toggle { padding-inline:11px }
 }
 @media(max-width:365px) {
   .l-header .tools .language .toggle { padding-inline:8px;gap:4px }
-  .p-hero .quick { bottom:15px;right:4.5vw }
+  .p-hero .quick.lensHost { bottom:15px;right:4.5vw }
 }
+:root[data-motion=reduce] .quick a { scale:none }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
-  .l-header .tools :is(.pill,.menuButton,.map-pin,.language .toggle),.p-hero .quick {
-    background:#263847;color:white;backdrop-filter:none;-webkit-backdrop-filter:none;
-  }
-  .l-header.paper .tools :is(.pill,.menuButton,.map-pin,.language .toggle) { color:white }
   .l-header .pop { background:#fff }
 }
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .l-header:not(.paper) .tools :is(.pill,.menuButton,.map-pin,.language .toggle),.p-hero .quick {background:#1e303fe0}
-}
-:root[data-motion=reduce] .tools :is(.pill,.menuButton,.map-pin,.language .toggle),:root[data-motion=reduce] .quick a { scale:none }
 
 /* A small, quiet disclosure mark for each footer row. */
 .endPaper .directory .notch {
