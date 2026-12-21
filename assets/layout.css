@@ -1,7 +1,7 @@
 /* Codex · 2026-12-21 · Hero and department cards */
 .p-hero {
   position: relative;
-  height: 85vh;
+  height: 100vh;
 }
 .p-hero__bg {
   position: absolute;
