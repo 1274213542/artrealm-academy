@@ -1582,20 +1582,11 @@ html.floatingScroll::-webkit-scrollbar,
 :root[data-motion=reduce] .p-hero .pane .frames { inset:-8% 0 -1% }
 :root[data-motion=reduce] :is(.p-topClass__bodyImg,.pairTap,.feature,.qr) img { scale:1!important }
 
-/* Keep page changes legible on touch screens without zooming reduced-motion content. */
+/* Hold the photo transition until the cover is available. */
 @media (max-width:839px),(pointer:coarse) {
   :root[data-motion=full] #detail[open].freshPage #sheet { animation-duration:.56s }
   :root[data-motion=full] #detail:not(.returnTrip) #sheet>.chapter .chapterImage { animation-duration:1.04s }
   :root[data-motion=full] #detail:not(.returnTrip) #sheet :is(.plate,.indexBody) { animation-duration:.72s }
-  :root[data-motion=reduce] #detail[open].freshPage #sheet {
-    animation:doorway .32s ease-out both!important;
-  }
-  :root[data-motion=reduce] #detail:not(.returnTrip) #sheet .chapterImage {
-    animation:enterLight .48s ease-out both!important;
-  }
-  :root[data-motion=reduce] #detail:not(.returnTrip) #sheet :is(.plate,.indexBody,.dialogues,.deskTitle,.twoLeaves,.storyCopy) {
-    animation:enterLight .38s .045s ease-out both!important;
-  }
   :root #detail:not(.returnTrip) #sheet>.chapter .chapterImage.loadingCover {
     animation-play-state:paused!important;
   }
@@ -1777,4 +1768,58 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
   #sheet>.chapter .majorlinks a>svg {display:none}
   #sheet>.chapter .majorlinks a {grid-template-columns:clamp(64px,20vw,110px) minmax(0,1fr)}
   #sheet>.chapter .majorlinks .rowTitle {color:var(--action)}
+}
+
+/* Mobile keeps the photo fixed in its frame. Only two opacity values change. */
+@media (max-width:839px),(pointer:coarse) {
+  .coda .endStill :is(.haze,.atmosphere) { display:none }
+  .coda .endStill,.coda .endStill .fog { will-change:opacity }
+  .coda .endStill .fog {
+    width:27%;height:27%;left:-4%;top:-4%;transform:scale(4);
+    filter:blur(4px) saturate(.43);
+  }
+  .glass i:nth-child(n+2) { display:none }
+  .glass i:first-child { --soft:11px;--mask:linear-gradient(#000 32%,#000a 66%,transparent 100%) }
+}
+
+/* The summary and the admission archive deliberately have independent filters. */
+.admissionIndex { display:none }
+@media (max-width:839px),(pointer:coarse) {
+  .results .admissionIndex {
+    display:flex;width:max-content;align-items:center;min-height:46px;margin:15px 0 0 auto;
+    font-size:15px;letter-spacing:.045em;color:var(--action);
+    text-underline-offset:.36em;text-decoration:underline 1px #8ba0ae99;
+  }
+}
+#sheet .admissions .cover { height:clamp(262px,34svh,456px) }
+.admissions .chapterImage { object-position:45% 62%;filter:saturate(.58) }
+.admissions .cover:after {
+  background:linear-gradient(180deg,#101b2899,transparent 46%),linear-gradient(30deg,#101a26db,#18253044 54%,transparent 82%);
+}
+.admissions .admissionBody { max-width:950px;padding-block:48px 88px }
+.admissionBody .tabs { margin:0;background:#eaf2f6 }
+.admissionGroups section { margin-top:46px }
+.admissionGroups h3 { margin:0;padding:0 0 14px;border-bottom:1px solid #90a3ae;
+  color:#385061;font:400 24px/1.5 var(--ui);letter-spacing:.06em }
+.admissionGroups .school { grid-template-columns:1.2fr 1fr max-content;gap:16px }
+.admissionGroups .school strong { font-size:20px;letter-spacing:.035em }
+.admissionGroups .school .subject { color:#525f69 }
+.admissionGroups .level { order:3 }
+.admissionLinks { margin-top:50px;display:flex;flex-wrap:wrap;column-gap:clamp(24px,4vw,46px) }
+.admissionLinks a { display:flex;align-items:center;min-height:44px;font-size:15px;color:var(--action);
+  text-decoration:underline 1px #8799a66b;text-underline-offset:.35em;transition:text-decoration-color .2s }
+.admissionLinks a:is(:hover,:focus-visible){text-decoration-color:currentColor}
+@media(max-width:760px){
+  .admissions .plate {display:block}
+  .admissions .plate h2 {font-size:clamp(30px,8vw,39px)}
+  .admissions .plate .en {display:block;margin-top:3px}
+  .admissions .admissionBody {padding-block:30px 52px}
+  .admissionGroups section {margin-top:32px}
+  .admissionGroups h3 {font-size:20px;padding-bottom:12px}
+  .admissionGroups .school {grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:18px 0;align-items:baseline}
+  .admissionGroups .school strong {grid-area:1/1;font-size:18px}
+  .admissionGroups .school .subject {grid-area:2/1/3/-1;font-size:14px}
+  .admissionGroups .school .level {grid-area:1/2;font-size:13px}
+  .admissionLinks {margin-top:28px;column-gap:20px}
+  .admissionLinks a {font-size:14px}
 }

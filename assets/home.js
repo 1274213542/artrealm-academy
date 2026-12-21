@@ -6,6 +6,8 @@
   const menu = one('.menuButton'), drawer = one('#drawer'), topBar = one('header');
   const modal = one('#detail'), sheet = one('#sheet'), close = one('#close');
   const toTop = one('.pagetop');
+  const touchLayout = matchMedia('(max-width:839px), (pointer:coarse)');
+  const summary = one('#results');
   const route = () => location.hash.slice(1).replace(/^ja\//,'') || 'home';
   const getLang = () => location.hash.startsWith('#ja/') ? 'ja' : 'zh';
   const hash = id => '#' + (lang === 'ja' ? 'ja/' : '') + id;
@@ -72,7 +74,7 @@
     if (directions) directions.setAttribute('aria-label', directions.textContent.trim() + ' · Google Maps');
     close.setAttribute('aria-label', say('返回首页','ホームへ戻る'));
     toTop.setAttribute('aria-label', say('回到顶部','ページ上部へ'));
-    one('.tabs').setAttribute('aria-label', say('按课程筛选','課程を選ぶ'));
+    all('.tabs').forEach(el=>el.setAttribute('aria-label', say('按学习阶段筛选','課程を選ぶ')));
     one('.map-pin').setAttribute('aria-label', say('校舍与交通','アクセス'));
   }
   function translate(scope) {
@@ -188,7 +190,8 @@
     if(stop)station(stop.dataset.stop);
   });
   function currentView(){
-    return {topic:sheet.querySelector('.consult')?.dataset.topic, open:sheet.querySelector('.privacy')?.open,
+    return {admission:sheet.querySelector('.admissions .tabs')?.dataset.choice,
+            topic:sheet.querySelector('.consult')?.dataset.topic, open:sheet.querySelector('.privacy')?.open,
             station:sheet.querySelector('.accessChart')?.dataset.selected};
   }
   function saveOrigin(a){
@@ -250,6 +253,12 @@
       }
       sheet.querySelector('h2').id = 'panelTitle';
       attachEnd(id);
+      updateAdmissionLinks(sheet);
+      if (id==='admissions') {
+        const fromHome=origin?.classList.contains('admissionIndex');
+        buildAdmissions(prior?.admission || origin?.dataset.result ||
+          (fromHome ? summary.querySelector('.tabs').dataset.choice : 'all'));
+      }
       translate(sheet);
       labels();
       const previousTopic=(previous==='privacy'||previous==='contact')?carried.topic:null;
@@ -342,20 +351,59 @@
   });
   close.addEventListener('click', dismiss);
   menu.addEventListener('click', () => navigation(drawer.hidden));
-  function systemChange(event) {
-    if (new URLSearchParams(location.search).get('motion') === 'full') return;
-    document.documentElement.dataset.motion = event.matches ? 'reduce' : 'full';
+  function systemChange() {
+    const mode=touchLayout.matches || !prefersStill.matches ? 'full' : 'reduce';
+    if (document.documentElement.dataset.motion===mode) return;
+    document.documentElement.dataset.motion=mode;
     window.dispatchEvent(new Event('artrealm:motion'));
   }
   if (prefersStill.addEventListener) prefersStill.addEventListener('change',systemChange);
   else prefersStill.addListener?.(systemChange);
 
-  function selectResults(value) {
-    const tabs = one('.tabs');
+  function updateAdmissionLinks(scope) {
+    // Keep the existing desktop anchors. A copied mobile link opens the full record.
+    scope.querySelectorAll('a[href="#results"],a[data-admission-link]').forEach(link=>{
+      link.setAttribute('data-admission-link','');
+      link.setAttribute('href',touchLayout.matches ? '#admissions' : '#results');
+    });
+  }
+  function layoutChanged(){
+    systemChange();
+    updateAdmissionLinks(document);
+  }
+  if(touchLayout.addEventListener)touchLayout.addEventListener('change',layoutChanged);
+  else touchLayout.addListener?.(layoutChanged);
+  layoutChanged();
+
+  function buildAdmissions(choice){
+    const page=sheet.querySelector('.admissions');
+    const groups=page.querySelector('.admissionGroups');
+    groups.before(summary.querySelector('.tabs').cloneNode(true));
+    const byYear=new Map();
+    for (const record of summary.querySelectorAll('.school')) {
+      const row=record.cloneNode(true);
+      const year=row.querySelector('.year');
+      const key=year.dataset.zh;
+      if(!byYear.has(key)){
+        const group=document.createElement('section');
+        const title=document.createElement('h3');
+        title.append(year);
+        group.append(title);
+        groups.append(group);
+        byYear.set(key,group);
+      }else year.remove();
+      byYear.get(key).append(row);
+    }
+    selectResults(choice,page);
+  }
+  function selectResults(value,scope) {
+    const tabs = scope.querySelector('.tabs');
     tabs.dataset.choice = value;
-    all('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === value)));
-    all('[data-level]').forEach(el => el.hidden = value !== 'all' && el.dataset.level !== value);
-    sync();
+    tabs.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === value)));
+    scope.querySelectorAll('[data-level]').forEach(el => el.hidden = value !== 'all' && el.dataset.level !== value);
+    scope.querySelectorAll('.admissionGroups section').forEach(group=>{
+      group.hidden=!group.querySelector('.school:not([hidden])');
+    });
   }
   document.addEventListener('click', e => {
     const trigger = e.target.closest('.toggle');
@@ -375,7 +423,11 @@
       return;
     }
     const filter = e.target.closest('[data-filter],[data-result]');
-    if (filter) selectResults(filter.dataset.filter || filter.dataset.result);
+    if (filter?.hasAttribute('data-filter')) {
+      selectResults(filter.dataset.filter,filter.closest('.results,.admissions'));
+      fold();sync();return;
+    }
+    if (filter && !touchLayout.matches) selectResults(filter.dataset.result,summary);
     const a = e.target.closest('a[href^="#"]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { fold(); return; }
     if (a.hasAttribute('data-start')) {
@@ -388,6 +440,7 @@
     e.preventDefault();
     if(modal.open && route()===id){
       navigation(false);
+      if(id==='admissions' && filter)selectResults(filter.dataset.result,sheet.querySelector('.admissions'));
       const item=id==='privacy'?sheet.querySelector('.privacy'):null;
       if(item)item.open=true;
       (item?.querySelector('summary')||one('#panelTitle')).focus({preventScroll:true});
@@ -406,6 +459,10 @@
   });
   language(lang);
   sync();
+  if(touchLayout.matches && route()==='results'){
+    base='home';
+    history.replaceState(history.state,'',hash('admissions'));
+  }
   if (location.hash && route() !== 'home') visit(route(), false);
 })();
 
@@ -570,6 +627,7 @@
     if(el.style.transform!==transform)el.style.transform=transform;
   }
   let height=0, top=0, distance=0, tick=0, phase=0, focus=0, last=0, prev=-1, refreshed=true, photoY=0, photoTime=0;
+  let mobileFocus=-1;
   function refresh(){refreshed=true;queue()}
   function queue(){if(!tick)tick=requestAnimationFrame(paint)}
   // WebKit can discard a pending frame when a tab enters the page cache.
@@ -597,7 +655,6 @@
     const y=Math.max(0,scrollY),H=innerHeight,limited=root.dataset.motion==='reduce';
     const compact=touchLayout.matches;
     const still=limited && !compact;
-    const gentle=limited && compact;
     // Native momentum owns scrolling. Ease only the photographs, never the text or touch target.
     const jump=limited || !compact || !photoTime || Math.abs(photoY-y)>H || Math.abs(photoY-y)<.3;
     const dt=Math.min(72,now-photoTime);
@@ -613,14 +670,14 @@
       if(onstage){
         const p=still?0:clamp(photoY/height);
         const ease=smooth(p/.53), unit=innerWidth<840 ? height*.5 : height;
-        const inset=(gentle?8:compact?Math.min(26,innerWidth*.038):Math.min(56,innerWidth*.033))*ease;
-        const bend=(gentle?14:compact?24:42)*ease;
+        const inset=(compact?Math.min(26,innerWidth*.038):Math.min(56,innerWidth*.033))*ease;
+        const bend=(compact?24:42)*ease;
         hero.style.setProperty('--crop',inset.toFixed(2)+'px');
         hero.style.setProperty('--curveY',bend.toFixed(2)+'px');
         for(let i=0;i<frames.length;i++){
           const ratio=innerWidth<840 ? (i===0 ? .48 : .92) : .88;
           const t=clamp(p/ratio);
-          const delta=(gentle ? 6 : unit*(compact ? .153 : .13))*t;
+          const delta=unit*(compact ? .153 : .13)*t;
           const scale=limited ? 1 : 1+(compact ? .062 : .047)*t;
           frames[i].style.transform='translate3d(0,'+delta.toFixed(2)+'px,0) scale('+scale.toFixed(4)+')';
         }
@@ -629,18 +686,27 @@
         if(!still && (start>H+y+90||start+h<y-90))continue;
         const enter=H+photoY-start;
         const ramp=compact?Math.min(H*.34,h*1.35):Math.min(H*.34,h*.92);
-        const startAlpha=gentle ? .32 : .16;
-        const alpha=still?1:startAlpha+(1-startAlpha)*smooth(enter/Math.max(1,ramp));
+        const alpha=still?1:.16+.84*smooth(enter/Math.max(1,ramp));
         if (node.style.opacity!==alpha.toFixed(3)) node.style.opacity=alpha.toFixed(3);
-        const travel=gentle?10:h*.297;
-        move(node,still?0:travel*(clamp(enter/(H+h))-.5));
+        move(node,still?0:h*.297*(clamp(enter/(H+h))-.5));
       }
     }
-    // Static, low-resolution focus layers. No per-frame blur or changing layout.
     const target=still?1:clamp((H+y-top)/distance);
+    // Let the native scroll offset drive a single dissolve. No trailing frames,
+    // nested blur passes or zoom on a high-DPI touch screen.
+    if(compact){
+      if(target!==mobileFocus){
+        mobileFocus=target;
+        stage.style.opacity=smooth((target+.10)/1.04).toFixed(4);
+        soft.style.opacity=(1-smooth((target-.12)/.79)).toFixed(4);
+        if(stage.style.transform)stage.style.removeProperty('transform');
+      }
+      return;
+    }
+    if(mobileFocus>=0){phase=focus=mobileFocus;mobileFocus=-1}
     if(phase!==target||focus!==target||update){
       const dt=Math.min(48,now-last||16);
-      const rate=1-Math.exp(-dt/(gentle?95:151));
+      const rate=1-Math.exp(-dt/151);
       focus=still||Math.abs(target-focus)<.0003 ? target : focus+(target-focus)*rate;
       phase=still||(focus===target&&Math.abs(target-phase)<.0005) ? target : phase+(focus-phase)*rate;
       last=now;

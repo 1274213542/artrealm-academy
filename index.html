@@ -8,15 +8,15 @@
 <script>
 (() => {
   const root = document.documentElement;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    new URLSearchParams(location.search).get('motion') !== 'full';
+  const phone = matchMedia('(max-width:839px), (pointer:coarse)').matches;
+  const reduce = !phone && matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.dataset.motion = reduce ? 'reduce' : 'full';
   if (location.hash.startsWith('#ja/')) root.lang = 'ja';
   if (!reduce && !(self !== top && location.search === '?preview=footer') &&
       ['', '#home', '#ja/home'].includes(location.hash)) root.classList.add('overture');
 })();
 </script>
-<link href="assets/layout.css?v=interaction-1" rel="stylesheet"><link href="assets/home.css?v=mobile-2" rel="stylesheet">
+<link href="assets/layout.css?v=interaction-1" rel="stylesheet"><link href="assets/home.css?v=flow-1" rel="stylesheet">
 </head><body>
 <div class="curtain" aria-hidden="true">
  <div class="openingLockup">
@@ -100,7 +100,7 @@
 <section class="results wrap" id="results" tabindex="-1">
  <div class="r-title"><div class="heading"><h2 class="" data-zh="合格实绩" data-ja="合格実績">合格实绩</h2><p class="en" lang="en">Admission Results</p></div><div class="tabs" data-choice="all" role="group" aria-label="Filter"><button data-filter="all" aria-pressed="true"><span class="" data-zh="全部" data-ja="すべて">全部</span></button><button data-filter="ug" aria-pressed="false"><span class="" data-zh="学部" data-ja="学部">学部</span></button><button data-filter="grad" aria-pressed="false"><span class="" data-zh="大学院" data-ja="大学院">大学院</span></button></div></div>
  <div class="school-list" aria-live="polite">
- <div class="school" data-level="ug"><span class="year" data-zh="2027 年度" data-ja="2027年度">2027 年度</span><strong class="" data-zh="桐朋学园大学" data-ja="桐朋学園大学">桐朋学园大学</strong><span class="level">学部</span><span class="subject" data-zh="弦乐专攻 · 竖琴" data-ja="弦楽器専攻・ハープ">弦乐专攻 · 竖琴</span></div><div class="school" data-level="grad"><span class="year" data-zh="历年" data-ja="過年度">历年</span><strong class="" data-zh="东京艺术大学" data-ja="東京藝術大学">东京艺术大学</strong><span class="level">大学院</span><span class="subject" data-zh="音乐音响创造专攻" data-ja="音楽音響創造専攻">音乐音响创造专攻</span></div><div class="school" data-level="grad"><span class="year" data-zh="历年" data-ja="過年度">历年</span><strong class="" data-zh="东京音乐大学" data-ja="東京音楽大学">东京音乐大学</strong><span class="level">大学院</span><span class="subject" data-zh="多文化音乐专攻 · 作曲" data-ja="多文化音楽・作曲">多文化音乐专攻 · 作曲</span></div><div class="school" data-level="ug"><span class="year" data-zh="历年" data-ja="過年度">历年</span><strong class="" data-zh="武藏野音乐大学" data-ja="武蔵野音楽大学">武藏野音乐大学</strong><span class="level">学部</span><span class="subject" data-zh="作曲专业" data-ja="作曲">作曲专业</span></div></div></section>
+ <div class="school" data-level="ug"><span class="year" data-zh="2027 年度" data-ja="2027年度">2027 年度</span><strong class="" data-zh="桐朋学园大学" data-ja="桐朋学園大学">桐朋学园大学</strong><span class="level">学部</span><span class="subject" data-zh="弦乐专攻 · 竖琴" data-ja="弦楽器専攻・ハープ">弦乐专攻 · 竖琴</span></div><div class="school" data-level="grad"><span class="year" data-zh="历年" data-ja="過年度">历年</span><strong class="" data-zh="东京艺术大学" data-ja="東京藝術大学">东京艺术大学</strong><span class="level">大学院</span><span class="subject" data-zh="音乐音响创造专攻" data-ja="音楽音響創造専攻">音乐音响创造专攻</span></div><div class="school" data-level="grad"><span class="year" data-zh="历年" data-ja="過年度">历年</span><strong class="" data-zh="东京音乐大学" data-ja="東京音楽大学">东京音乐大学</strong><span class="level">大学院</span><span class="subject" data-zh="多文化音乐专攻 · 作曲" data-ja="多文化音楽・作曲">多文化音乐专攻 · 作曲</span></div><div class="school" data-level="ug"><span class="year" data-zh="历年" data-ja="過年度">历年</span><strong class="" data-zh="武藏野音乐大学" data-ja="武蔵野音楽大学">武藏野音乐大学</strong><span class="level">学部</span><span class="subject" data-zh="作曲专业" data-ja="作曲">作曲专业</span></div></div><a class="admissionIndex" href="#admissions" data-zh="查看合格实绩" data-ja="合格実績を見る">查看合格实绩</a></section>
 
 <section class="pair wrap">
  
@@ -130,6 +130,22 @@
     <a class="returnTop" href="#home"><span data-zh="回到顶部" data-ja="ページ上部へ" >回到顶部</span></a>
   </div>
 </div></div></footer><a class="pagetop" href="#home" aria-label="回到顶部"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 16 7-7 7 7M5 5h14" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg></a><dialog id="detail" aria-labelledby="panelTitle"><div id="sheet"></div></dialog>
+
+<template id="panel-admissions">
+ <section class="chapter admissions" data-part="admissions">
+  <div class="cover"><img src="assets/composition.jpg" class="chapterImage" alt="" fetchpriority="high">
+   <div class="plate"><h2 data-zh="合格实绩" data-ja="合格実績">合格实绩</h2><span class="en" lang="en">Admission Results</span></div>
+  </div>
+  <div class="admissionBody wrap">
+   <div class="admissionGroups" aria-live="polite"></div>
+   <nav class="admissionLinks">
+    <a href="#music" data-zh="音乐专业" data-ja="音楽の専攻">音乐专业</a>
+    <a href="#film" data-zh="映像专业" data-ja="映像の専攻">映像专业</a>
+    <a href="#contact" data-zh="咨询与联系" data-ja="お問い合わせ">咨询与联系</a>
+   </nav>
+  </div>
+ </section>
+</template>
 
 <template id="panel-teaching">
 <section class="chapter service" data-part="teaching"><figure class="cover"><img class="chapterImage" src="assets/composition.jpg" alt="" fetchpriority="high"><div class="plate"><h2 class="" data-zh="教务支持" data-ja="学習サポート">教务支持</h2><span class="en" lang="en">Student Support</span></div></figure>
@@ -326,6 +342,6 @@
  </div>
 </div></div></section>
 </template>
-<script src="assets/home.js?v=mobile-2"></script>
+<script src="assets/home.js?v=flow-1"></script>
 </body>
 </html>
