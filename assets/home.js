@@ -328,6 +328,7 @@
   close.addEventListener('click', dismiss);
   menu.addEventListener('click', () => navigation(drawer.hidden));
   function systemChange(event) {
+    if (new URLSearchParams(location.search).get('motion') === 'full') return;
     document.documentElement.dataset.motion = event.matches ? 'reduce' : 'full';
     window.dispatchEvent(new Event('artrealm:motion'));
   }
@@ -452,6 +453,78 @@
   addEventListener('resize',clear); addEventListener('blur',clear);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')clear()});
 
+})();
+
+// Mobile WebKit can report a running CSS animation while the displayed slide
+// remains unchanged. Commit each fade to a real opacity value, even after a
+// suspended frame. The two panels advance alternately, four seconds apart.
+(() => {
+  const hero = document.querySelector('.p-hero');
+  const slides = [...hero.querySelectorAll('.pane .second')];
+  const mobile = matchMedia('(max-width:839px), (pointer:coarse)');
+  const gap = 4000;
+  let timer, frame, settle, epoch, running = false;
+
+  function stop() {
+    clearTimeout(timer);
+    clearTimeout(settle);
+    cancelAnimationFrame(frame);
+    running = false;
+  }
+  function advance() {
+    const t = performance.now() - epoch;
+    const slot = Math.floor(t/gap);
+    const phase = slot % 4;
+    const state = [phase===1 || phase===2, phase===2 || phase===3];
+    const duration = document.documentElement.dataset.motion === 'reduce' ? 380 : 1100;
+    const start = slides.map(img => Number(img.style.opacity));
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      slides.forEach((img,i) => {img.style.opacity=String(Number(state[i]))});
+    };
+    function fade() {
+      const f = Math.min(1, Math.max(0,(performance.now()-epoch-slot*gap)/duration));
+      if (f>=1) return finish();
+      const mix = f*f*(3-2*f);
+      slides.forEach((img,i) => {
+        if (start[i]!==Number(state[i])) img.style.opacity=(start[i]+(Number(state[i])-start[i])*mix).toFixed(4);
+      });
+      frame=requestAnimationFrame(fade);
+    }
+    clearTimeout(settle);
+    cancelAnimationFrame(frame);
+    if(slot>0 && t-slot*gap<duration) {
+      fade();
+      settle=setTimeout(finish,duration);
+    } else finish();
+    timer=setTimeout(advance,Math.max(12,(slot+1)*gap-t+1));
+  }
+  function sync(reset=false) {
+    const enabled=mobile.matches;
+    const active=enabled && !document.hidden && !document.body.classList.contains('lock') &&
+      window.scrollY < hero.offsetHeight;
+    if(!reset && running===active && hero.classList.contains('timedSlides')===enabled)return;
+    stop();
+    hero.classList.toggle('timedSlides',enabled);
+    if(!enabled) {
+      slides.forEach(img=>img.style.removeProperty('opacity'));
+      epoch=undefined;
+      return;
+    }
+    if(!active)return;
+    running=true;
+    if (epoch === undefined) epoch = performance.now();
+    advance();
+  }
+  const refresh=()=>sync(true);
+  window.addEventListener('pagehide',stop);
+  window.addEventListener('pageshow',refresh);
+  document.addEventListener('visibilitychange',refresh);
+  new MutationObserver(()=>sync()).observe(hero,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>sync()).observe(document.body,{attributes:true,attributeFilter:['class']});
+  if(mobile.addEventListener)mobile.addEventListener('change',refresh);
+  else mobile.addListener?.(refresh);
+  sync();
 })();
 
 // The photos keep their final geometry throughout the opening.

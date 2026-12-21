@@ -1586,7 +1586,8 @@ html.floatingScroll::-webkit-scrollbar,
   scroll-behavior:auto!important;animation:none!important;transition:none!important
 }
 :root[data-motion=reduce] :is(.curtain,.cursorLayer,.endStill .fog,.endStill .haze) { display:none!important }
-:root[data-motion=reduce] .p-hero__bg .pane img.second { opacity:0!important }
+.p-hero.timedSlides .pane .second { animation:none;transition:none }
+:root[data-motion=reduce] .p-hero:not(.timedSlides) .pane img.second { opacity:0!important }
 :root[data-motion=reduce] .endStill { opacity:1!important;filter:none!important }
 :root[data-motion=reduce] .stillPair { clip-path:none }
 :root[data-motion=reduce] .p-hero .pane .frames { inset:-8% 0 -1% }

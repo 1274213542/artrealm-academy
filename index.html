@@ -8,14 +8,15 @@
 <script>
 (() => {
   const root = document.documentElement;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    new URLSearchParams(location.search).get('motion') !== 'full';
   root.dataset.motion = reduce ? 'reduce' : 'full';
   if (location.hash.startsWith('#ja/')) root.lang = 'ja';
   if (!reduce && !(self !== top && location.search === '?preview=footer') &&
       ['', '#home', '#ja/home'].includes(location.hash)) root.classList.add('overture');
 })();
 </script>
-<link href="assets/layout.css?v=interaction-1" rel="stylesheet"><link href="assets/home.css?v=glass-2" rel="stylesheet">
+<link href="assets/layout.css?v=interaction-1" rel="stylesheet"><link href="assets/home.css?v=glass-3" rel="stylesheet">
 </head><body>
 <div class="curtain" aria-hidden="true">
  <div class="openingLockup">
@@ -321,6 +322,6 @@
  </div>
 </div></div></section>
 </template>
-<script src="assets/home.js?v=glass-2"></script>
+<script src="assets/home.js?v=glass-3"></script>
 </body>
 </html>
