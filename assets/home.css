@@ -95,8 +95,7 @@ body.lock{overflow:hidden}
 .p-hero__copy{font-size:clamp(34px,3.42vw,62px);letter-spacing:.115em;font-weight:400;line-height:1.55;text-wrap:balance}
 .tagline{margin-top:16px;font-size:clamp(16px,1.38vw,22px);letter-spacing:.18em}
 .inline svg,.actions svg,.panel-footer svg,.drawerIn svg,.majorlinks svg,.pop a svg{transition:transform .25s}
-@media(hover:hover){.pane:hover .frames{transform:none}
-.inline:hover svg,.actions a:hover svg,.panel-footer a:hover svg,.drawerIn a:hover svg,.majorlinks a:hover svg,.pop a:hover svg{transform:translateX(5px)}}
+@media(hover:hover){.pane:hover .frames{transform:none}}
 
 .about,.results{display:grid;grid-template-columns:28% 1fr;align-items:start}
 .about{padding-block:clamp(62px,5.5vw,96px);gap:0}
@@ -374,7 +373,7 @@ html:lang(ja) .wordmark.zh,html:lang(zh) .wordmark.ja{display:none}
  .p-topClass__bodyItem:is(:hover,:focus-visible) :is(.p-topClass__bodyTitle,.p-topClass__bodyTxt){color:var(--accent)}
  .p-topClass__bodyItem:is(:hover,:focus-visible) .p-topClass__bodyImg img{scale:1.1}
  .p-topClass__bodyItem:is(:hover,:focus-visible) .p-topClass__bodyArrow{background:var(--accent)}
- .p-topClass__bodyItem:is(:hover,:focus-visible) .p-topClass__bodyArrow svg{fill:white;animation:in-out-right2 .5s forwards ease-out}
+ .p-topClass__bodyItem:is(:hover,:focus-visible) .p-topClass__bodyArrow svg{fill:white}
 
  :is(.pagetop,.fine a):is(:hover,:focus-visible) svg{animation:up-return .5s ease-out forwards}
 }
@@ -912,7 +911,6 @@ footer:before{height:min(28vw,190px)}
 .turnName{align-items:baseline;gap:20px;line-height:1.25;font:400 clamp(33px,3vw,49px)/1.4 var(--ui);letter-spacing:.05em}
 .turnName .en{font:400 clamp(15px,1.28vw,20px)/1.48 var(--latin);letter-spacing:.02em;color:inherit;margin:0}
 .turn svg{width:clamp(54px,5.5vw,84px);height:auto;transition:transform .5s var(--curve)}
-.turn:is(:hover,:focus-visible) svg{transform:translateX(8px)}
 .turn:is(:hover,:focus-visible) img{transform:scale(1.042)}
 .turn:focus-visible{outline-offset:-4px}
 .insideEnd:before{display:none}
@@ -1075,7 +1073,6 @@ footer:before{height:min(28vw,190px)}
 .writeTo{font:400 clamp(23px,2.4vw,41px)/1.32 var(--latin);letter-spacing:.002em;gap:24px}
 .writeTo svg{width:.65em;height:.65em}
 .reach svg,.writeTo svg,.fieldRail svg{transition:transform .3s var(--curve);stroke-width:1.2}
-.reach:hover svg,.fieldRail a:hover svg{transform:translateX(5px)}
 .writeTo:hover svg{transform:translate(4px,-4px)}
 .writeTo:hover,.reach:hover,.fieldRail a:hover{color:#546b78}
 .routeInfo{padding-top:clamp(50px,5.3vw,80px);display:grid;grid-template-columns:38% 1fr auto;align-items:start;gap:26px}
@@ -1187,7 +1184,6 @@ body>footer .coda:after{background:linear-gradient(to bottom,#fff 0%,rgba(255,25
 .where{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px}
 .where a,.offsite,.navLink{display:inline-flex;gap:9px;align-items:center;min-height:38px;font-size:14px;line-height:1.5;letter-spacing:.025em;white-space:nowrap}
 .where a svg,.offsite svg,.navLink svg{flex:none;height:16px;width:16px;transition:transform .28s ease}
-.where a:hover svg{transform:translateX(4px)}
 a.offsite:hover svg,.navLink:hover svg{transform:translate(2px,-2px)}
 .where a:hover,.navLink:hover,.offsite:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .where a svg{width:18px;height:18px}
@@ -1270,7 +1266,6 @@ a.offsite:hover svg,.navLink:hover svg{transform:translate(2px,-2px)}
 svg.shaft{width:39px;height:17px;margin-left:auto;display:block;flex:none;overflow:visible}
 .directory a,.colophon a,.minorIndex a,.sister{transition:color .32s}
 
-@keyframes glideOut{0%{opacity:1;transform:none}32%{opacity:0;transform:translateX(12px)}33%{opacity:0;transform:translateX(-20px)}100%{opacity:1;transform:none}}
 .colophon{padding:18px 0 24px;border-top:1px solid var(--rule);display:flex;gap:38px;align-items:center;justify-content:space-between;color:var(--mutedText);font-size:12px}
 .colophon small{margin-right:auto;font:400 11px/1.6 var(--latin);letter-spacing:.1em}
 .colophon a{min-height:42px;display:flex;align-items:center;gap:11px}
@@ -1518,20 +1513,27 @@ html:lang(ja) .accessChart .saveAccess.zh,html:lang(zh) .accessChart .saveAccess
   --action: #3d6179;
   --scroll-thumb: #869fad;
 }
-@media (pointer:fine) {
-  @supports not selector(::-webkit-scrollbar) {
-    html, #detail, #drawer { scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent }
-  }
-  :is(html,#detail,#drawer)::-webkit-scrollbar { width:11px;height:11px }
-  :is(html,#detail,#drawer)::-webkit-scrollbar-track { background:transparent }
-  :is(html,#detail,#drawer)::-webkit-scrollbar-thumb {
-    border:3px solid transparent;border-radius:20px;background:var(--scroll-thumb);background-clip:padding-box;
-  }
-  :is(html,#detail,#drawer)::-webkit-scrollbar-thumb:hover { background-color:#486a80;border-width:2px }
+
+/* Full-bleed photos under the draggable thumb. Touch and high contrast use platform scrolling. */
+html.floatingScroll, .floatingScroll :is(#detail,#drawer) { scrollbar-width:none }
+html.floatingScroll::-webkit-scrollbar,
+.floatingScroll :is(#detail,#drawer)::-webkit-scrollbar { display:none }
+.scrollThumb {
+  position:fixed;z-index:40;top:0;right:0;width:14px;
+  touch-action:none;user-select:none;cursor:default;
 }
+.scrollThumb::before {
+  content:"";position:absolute;inset:3px 3px 3px auto;
+  width:5px;border-radius:8px;background:var(--scroll-thumb);
+  transition:width var(--feedback),background-color var(--feedback);
+}
+.scrollThumb:is(:hover,:focus-visible,.dragging)::before { width:7px;background:#486a80 }
+.scrollThumb:focus-visible { outline:none }
+.scrollThumb:focus-visible::before { outline:2px solid #7598ae;outline-offset:1px }
+@media print { .scrollThumb {display:none} }
+
 @media(min-width:840px) {
   .p-hero { height:100vh;height:100dvh;min-height:0;max-height:none }
-  #detail, #drawer { scrollbar-gutter:stable }
 }
 @media(max-width:839px) {
   .l-header .menuButton { width:44px;height:44px;flex-shrink:0 }
@@ -1541,18 +1543,11 @@ html:lang(ja) .accessChart .saveAccess.zh,html:lang(zh) .accessChart .saveAccess
   .drawerIn a, .drawerIn>div:not(.drawerOther) a:not(.drawerLead) { min-height:44px }
 }
 #drawer, #detail { -webkit-overflow-scrolling:touch }
-.drawerSettings { display:flex;justify-content:flex-end;padding-bottom:calc(32px + env(safe-area-inset-bottom)) }
-#motion { display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px;letter-spacing:.04em }
-.motionState { font-size:12px;color:#566a76 }
-#motion i { display:block;position:relative;width:36px;height:21px;border-radius:25px;background:#8998a1;transition:background-color var(--feedback) }
-#motion i:before { content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform var(--glide) }
-#motion[aria-checked=true] i { background:var(--action) }
-#motion[aria-checked=true] i:before { transform:translateX(15px) }
 .drawerHead button { min-height:44px;color:#60717b }
 .drawerHead button[aria-pressed=true] { color:var(--ink);box-shadow:inset 0 -1px var(--ink) }
 .l-header .mainnav #drop-results { min-width:138px }
 .l-header .mainnav .pop a { font-weight:400 }
-.mainnav>a, .toggle, .drawerHead :is(a,button), #motion, .walk, .topics label,
+.mainnav>a, .toggle, .drawerHead :is(a,button), .walk, .topics label,
 .privacy summary, .numbers a, .copyLocation, .saveAccess, .saveQR, .offsite, .compose, .way,
 .where a, .accessChart figcaption a { transition:color var(--feedback), background-color var(--feedback) }
 .drawerIn a>span, .drawerHead>a>span, .pop a span, .quick a svg, .saveQR svg, .saveAccess svg,
@@ -1561,17 +1556,15 @@ html:lang(ja) .accessChart .saveAccess.zh,html:lang(zh) .accessChart .saveAccess
   display:inline-block;transition:transform var(--glide), color var(--feedback)
 }
 :is(.drawerIn a,.pop a,.drawerHead a):is(:hover,:focus-visible)>span { transform:translateX(4px) }
-:is(.directory a,.sister,.pairTap,.feature,.inline,.panel-footer a,.drawerIn a,.majorlinks a):is(:hover,:focus-visible) svg { transform:translateX(4px) }
 :is(.mapOpen,.compose,.way):is(:hover,:focus-visible) svg { transform:translate(2px,-2px) }
 :is(.saveQR,.saveAccess):is(:hover,:focus-visible) svg { transform:translateY(3px) }
 .copyLocation:is(:hover,:focus-visible) svg { transform:translateY(-2px) }
-:is(.privacy summary,.offsite,.way,.compose,.saveAccess,.saveQR,.numbers a,.drawerHead button,#motion):is(:hover,:focus-visible) { color:var(--action) }
+:is(.privacy summary,.offsite,.way,.compose,.saveAccess,.saveQR,.numbers a,.drawerHead button):is(:hover,:focus-visible) { color:var(--action) }
 .privacy summary:after { transition:background-size var(--glide) }
 .walk i, .topics label:before { transition:border-color var(--feedback),background-color var(--feedback),box-shadow var(--feedback) }
 :is(.walk,.topics label):hover :is(i,strong), .topics label:hover:before { border-color:var(--action);color:var(--action) }
 @media(hover:hover) and (pointer:fine) {
   .quick a:hover svg { transform:translateY(-2px) }
-  #motion:hover i { box-shadow:0 0 0 4px #4b6b8017 }
   .l-header .pop :is(a,button):hover { background:#ebf2f6;color:#203e51 }
   .tabs button:not([aria-pressed=true]):hover { color:var(--action) }
 }
@@ -1603,7 +1596,6 @@ html:lang(ja) .accessChart .saveAccess.zh,html:lang(zh) .accessChart .saveAccess
 /* The last shortcut's label opens into the page. */
 .quick a:last-child .tip { left:auto;right:-7px;transform:translateY(6px) }
 .quick a:last-child:is(:hover,:focus-visible) .tip { transform:translateY(0) }
-#detail::-webkit-scrollbar-track, #drawer::-webkit-scrollbar-track { background:#f7f9fa }
 body.lock .l-header { right:var(--scroll-gap,0px) }
 
 /* The open menu has a plain reading surface. */
@@ -1621,6 +1613,11 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
 @media (hover:hover) and (pointer:fine) {
   .chapter .majorlinks a>svg { opacity:0;transform:translateX(-3px);transition:opacity var(--feedback),transform var(--glide) }
   .chapter .majorlinks a:is(:hover,:focus-visible)>svg { opacity:1;transform:translateX(0) }
+  /* Every forward link reuses the department arrow's timing and travel. */
+  :is(.p-topClass__bodyItem,.pairTap,.feature,.directory a,.sister,.inline,
+      .panel-footer a,.drawerLead,.majorlinks a,.turn,.reach,.fieldRail a):is(:hover,:focus-visible) svg {
+    animation:in-out-right2 .5s ease-out both;
+  }
 }
 @supports (transition-behavior:allow-discrete) {
   .l-header .pop, #drawer {

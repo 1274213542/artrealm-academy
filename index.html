@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><!-- Codex · 2026-12-21 -->
+<html lang="zh-CN" id="site"><!-- Codex · 2026-12-21 -->
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" as="font" type="font/woff2" href="assets/readex.woff2" crossorigin>
 <meta name="description" content="艺之境学苑位于东京池袋，提供音乐与映像领域的日本大学、大学院升学指导。">
@@ -8,16 +8,14 @@
 <script>
 (() => {
   const root = document.documentElement;
-  let override;
-  try { override = localStorage.getItem('artrealm:motion'); } catch {}
-  const reduce = override === 'reduce' || (override !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.dataset.motion = reduce ? 'reduce' : 'full';
   if (location.hash.startsWith('#ja/')) root.lang = 'ja';
   if (!reduce && !(self !== top && location.search === '?preview=footer') &&
       ['', '#home', '#ja/home'].includes(location.hash)) root.classList.add('overture');
 })();
 </script>
-<link href="assets/layout.css?v=interaction-1" rel="stylesheet"><link href="assets/home.css?v=interaction-1" rel="stylesheet">
+<link href="assets/layout.css?v=interaction-1" rel="stylesheet"><link href="assets/home.css?v=interaction-2" rel="stylesheet">
 </head><body>
 <div class="curtain" aria-hidden="true">
  <div class="openingLockup">
@@ -54,12 +52,7 @@
  <div><a class="drawerLead" href="#music"><span class="" data-zh="音创" data-ja="音創">音创</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a href="#performance"><span class="" data-zh="音乐表演系" data-ja="音楽表現">音乐表演系</span></a><a href="#composition"><span class="" data-zh="音乐创作系" data-ja="音楽創作">音乐创作系</span></a><a href="#culture"><span class="" data-zh="音乐文化·实践系" data-ja="音楽文化・実践">音乐文化·实践系</span></a></div><div><a class="drawerLead" href="#film"><span class="" data-zh="光影" data-ja="光影">光影</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a href="#cinema"><span class="" data-zh="电影" data-ja="映画">电影</span></a><a href="#media"><span class="" data-zh="媒体艺术" data-ja="メディアアート">媒体艺术</span></a><a href="#animation"><span class="" data-zh="动画" data-ja="アニメーション">动画</span></a><a href="#photo"><span class="" data-zh="写真" data-ja="写真">写真</span></a><a href="#sound"><span class="" data-zh="声音设计" data-ja="サウンドデザイン">声音设计</span></a></div>
  <div class="drawerOther"><a href="#results" class=""><span class="" data-zh="合格实绩" data-ja="合格実績">合格实绩</span></a><a href="#support" class=""><span class="" data-zh="教务支持" data-ja="学習サポート">教务支持</span></a><a href="#access" class=""><span class="" data-zh="校舍与交通" data-ja="アクセス">校舍与交通</span></a><a href="#partners" class=""><span class="" data-zh="机构合作" data-ja="法人・学校連携">机构合作</span></a><a href="#contact" class=""><span class="" data-zh="咨询与联系" data-ja="お問い合わせ">咨询与联系</span></a><a href="#privacy" class=""><span class="" data-zh="隐私说明" data-ja="個人情報の取扱い">隐私说明</span></a></div>
  </div>
- <div class="drawerSettings">
-   <button id="motion" role="switch" aria-checked="true" type="button">
-     <span data-zh="动态效果" data-ja="アニメーション">动态效果</span>
-     <span class="motionState" aria-hidden="true"></span><i aria-hidden="true"></i>
-   </button>
- </div></div></nav>
+</div></nav>
 <main>
 
 <section class="p-hero" id="home">
@@ -328,6 +321,6 @@
  </div>
 </div></div></section>
 </template>
-<script src="assets/home.js?v=interaction-1"></script>
+<script src="assets/home.js?v=interaction-2"></script>
 </body>
 </html>

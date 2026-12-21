@@ -5,7 +5,7 @@
   const all = s => Array.from(document.querySelectorAll(s));
   const menu = one('.menuButton'), drawer = one('#drawer'), topBar = one('header');
   const modal = one('#detail'), sheet = one('#sheet'), close = one('#close');
-  const motion = one('#motion'), toTop = one('.pagetop');
+  const toTop = one('.pagetop');
   const route = () => location.hash.slice(1).replace(/^ja\//,'') || 'home';
   const getLang = () => location.hash.startsWith('#ja/') ? 'ja' : 'zh';
   const hash = id => '#' + (lang === 'ja' ? 'ja/' : '') + id;
@@ -63,8 +63,6 @@
   const say = (zh,ja) => lang === 'ja' ? ja : zh;
   function labels() {
     menu.setAttribute('aria-label', drawer.hidden ? say('菜单','メニュー') : say('关闭菜单','メニューを閉じる'));
-    motion.setAttribute('aria-checked', String(!still()));
-    motion.querySelector('.motionState').textContent = still() ? say('关闭','オフ') : say('开启','オン');
     const directions = sheet.querySelector('.mapOpen');
     if (directions) directions.setAttribute('aria-label', directions.textContent.trim() + ' · Google Maps');
     close.setAttribute('aria-label', say('返回首页','ホームへ戻る'));
@@ -329,18 +327,9 @@
   });
   close.addEventListener('click', dismiss);
   menu.addEventListener('click', () => navigation(drawer.hidden));
-  function setMotion(reduce) {
-    document.documentElement.dataset.motion = reduce ? 'reduce' : 'full';
-    labels();
-    window.dispatchEvent(new Event('artrealm:motion'));
-  }
-  motion.addEventListener('click', () => {
-    setMotion(!still());
-    try { localStorage.setItem('artrealm:motion', document.documentElement.dataset.motion); } catch {}
-  });
   function systemChange(event) {
-    try { localStorage.removeItem('artrealm:motion'); } catch {}
-    setMotion(event.matches);
+    document.documentElement.dataset.motion = event.matches ? 'reduce' : 'full';
+    window.dispatchEvent(new Event('artrealm:motion'));
   }
   if (prefersStill.addEventListener) prefersStill.addEventListener('change',systemChange);
   else prefersStill.addListener?.(systemChange);
@@ -619,3 +608,91 @@ if(window!==window.top && location.search==='?preview=footer'){
  window.addEventListener('load',revealFooter,{once:true});
  revealFooter();
 }
+
+// The page, dialog and menu keep their own native scrolling. Only the thumb floats.
+(() => {
+  if (!window.ResizeObserver || !window.PointerEvent) return;
+  const mode = matchMedia('(pointer:fine) and (forced-colors:none)');
+  const html = document.documentElement;
+  const dialog = document.getElementById('detail');
+  const menu = document.getElementById('drawer');
+  const thumb = document.createElement('div');
+  thumb.className = 'scrollThumb';
+  thumb.setAttribute('role','scrollbar');
+  thumb.setAttribute('aria-orientation','vertical');
+  thumb.tabIndex = 0;
+  let pane, range, travel, drag, frame;
+  function schedule() {
+    if (!frame && mode.matches) frame = requestAnimationFrame(update);
+  }
+  function update() {
+    frame = 0;
+    if (!mode.matches) return;
+    const next = !menu.hidden ? menu : dialog.open ? dialog : html;
+    if (next !== pane) {
+      drag = null;
+      pane = next;
+      thumb.setAttribute('aria-controls',pane.id);
+    }
+    const host = dialog.open ? dialog : document.body;
+    if (thumb.parentNode !== host) host.append(thumb);
+    const height = pane.clientHeight;
+    range = pane.scrollHeight - height;
+    thumb.hidden = range <= 1 || !height;
+    if (thumb.hidden) return;
+    const size = Math.min(height, Math.max(36, Math.round(height * height / pane.scrollHeight)));
+    travel = height - size;
+    const ratio = Math.max(0, Math.min(1, pane.scrollTop / range));
+    const origin = pane === menu ? menu.offsetTop : 0;
+    thumb.style.height = size+'px';
+    thumb.style.transform = 'translate3d(0,' + Math.round(origin + travel * ratio) + 'px,0)';
+    thumb.setAttribute('aria-valuenow',String(Math.round(ratio*100)));
+    thumb.setAttribute('aria-label',html.lang === 'ja' ? 'スクロール' : '滚动页面');
+  }
+  thumb.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0 || !travel) return;
+    e.preventDefault();
+    thumb.setPointerCapture(e.pointerId);
+    drag = { id:e.pointerId, y:e.clientY, top:pane.scrollTop };
+    thumb.classList.add('dragging');
+  });
+  thumb.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId || !travel) return;
+    pane.scrollTop = drag.top + (e.clientY - drag.y) * range / travel;
+  });
+  thumb.addEventListener('lostpointercapture', () => {
+    drag = null;
+    thumb.classList.remove('dragging');
+  });
+  thumb.addEventListener('wheel', e => {
+    if (pane !== menu || e.ctrlKey || !e.deltaY) return;
+    e.preventDefault();
+    menu.scrollTop += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? menu.clientHeight : 1);
+  }, {passive:false});
+  thumb.addEventListener('keydown', e => {
+    const steps = {ArrowDown:40, ArrowUp:-40, PageDown:pane.clientHeight*.9,
+      PageUp:-pane.clientHeight*.9, Home:-range, End:range};
+    if (Object.prototype.hasOwnProperty.call(steps,e.key)) {
+      e.preventDefault();
+      pane.scrollTop += steps[e.key];
+    }
+  });
+  const resize = new ResizeObserver(schedule);
+  const changes = new MutationObserver(schedule);
+  function configure() {
+    html.classList.toggle('floatingScroll',mode.matches);
+    if (!mode.matches) {
+      resize.disconnect();
+      changes.disconnect();
+      document.removeEventListener('scroll',schedule,true);
+      thumb.remove();
+      return;
+    }
+    for (const el of [html,document.body,dialog,document.getElementById('sheet'),menu,menu.firstElementChild]) resize.observe(el);
+    for (const el of [dialog,menu,html]) changes.observe(el,{attributes:true,attributeFilter:['hidden','open','lang']});
+    document.addEventListener('scroll',schedule,{capture:true,passive:true});
+    schedule();
+  }
+  mode.addEventListener?.('change',configure);
+  configure();
+})();
