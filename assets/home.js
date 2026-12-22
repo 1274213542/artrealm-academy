@@ -51,7 +51,7 @@
       root.classList.toggle('lock',lock);
     }
   }
-  // The department index supplies each subject's photo in both languages.
+  // Full-width mobile links use the destination images, not the small index icons.
   function layoutFields(){
     const page=sheet.querySelector('.specialty');
     if(!page)return;
@@ -59,6 +59,7 @@
     const gallery=phoneFields.matches;
     if(rail.classList.contains('gallery')===gallery)return;
     rail.classList.toggle('gallery',gallery);
+    page.classList.toggle('withFields',gallery);
     const label=rail.querySelector('.railLabel');
     const footer=sheet.querySelector('.insideEnd');
     footer.classList.toggle('lightEnd',gallery);
@@ -66,12 +67,14 @@
       label.id='otherMajors';
       rail.setAttribute('aria-labelledby',label.id);
       sheet.querySelector('.turn')?.remove();
-      const department=panel(page.querySelector('.back').hash.slice(1)).content;
       rail.querySelectorAll('a').forEach(link=>{
-        const image=department.querySelector('.majorlinks a[href="'+link.hash+'"] img');
+        const image=panel(link.hash.slice(1))?.content.querySelector('.chapterImage');
         if(!image)return;
-        const thumb=image.cloneNode();
+        const thumb=new Image();
+        thumb.alt='';
+        thumb.loading='lazy';
         thumb.decoding='async';
+        thumb.src=image.getAttribute('src');
         link.prepend(thumb);
       });
     }else{
