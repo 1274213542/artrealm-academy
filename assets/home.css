@@ -1872,22 +1872,68 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
     linear-gradient(#edf3f6,#e5eef4 64%,#dce8ef);
 }
 .withFields + .lightEnd .endPaper {--rule:#627e932e;--mutedText:#485d6b}
-.withFields + .lightEnd .wrap {width:var(--width)}
-.withFields + .lightEnd .identity .brand {width:116px;min-height:44px;display:flex;align-items:center}
-.withFields + .lightEnd .identity .brand:lang(ja) {width:180px}
-.withFields + .lightEnd .wordmark {width:100%}
-.withFields + .lightEnd address {font-size:12.5px;line-height:1.7;margin-top:5px}
-.withFields + .lightEnd .imprint {padding-block:0 12px;gap:19px}
-.withFields + .lightEnd .directory a {font-size:15px;min-height:48px}
-.withFields + .lightEnd .directory i {font-size:12px}
-.withFields + .lightEnd .colophon {gap:7px 16px;padding:4px 0 max(18px,env(safe-area-inset-bottom))}
-@media(max-width:680px){
-  .withFields + .lightEnd .directory {
-    display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:0;border-top:1px solid var(--rule);
-    padding-top:12px;
+
+/* A shared mobile signature for both languages. */
+.footBrand .englishLogo,.returnTop svg {display:none}
+@media (max-width:839px), (max-height:540px) and (pointer:coarse) {
+  #sheet .endPaper .wrap {width:var(--width)}
+  .endPaper .imprint {
+    grid-template-columns:1fr;gap:17px;padding:20px 0 0;
   }
-  .withFields + .lightEnd .directory a {
-    border:0;flex-direction:column;gap:2px;align-items:flex-start;justify-content:center;
+  .lightEnd .endPaper .imprint {padding-top:0}
+  .endPaper .identity .brand,.endPaper .identity .brand:lang(ja) {
+    width:104px;min-height:44px;display:flex;align-items:center;
   }
-  .withFields + .lightEnd .colophon small {font-size:10px;letter-spacing:.075em}
+  .endPaper .footBrand .wordmark,.endPaper .minorIndex,.endPaper .directory i {display:none}
+  .endPaper .footBrand .englishLogo {
+    display:block;width:100%;height:18px;
+    background:url("art-realm-white.png") left center / contain no-repeat;
+  }
+  .lightEnd .endPaper .footBrand .englishLogo {background-image:url("art-realm.svg")}
+  .endPaper address {
+    margin:2px 0 0;font-size:11.5px;line-height:1.78;letter-spacing:.02em;
+    text-wrap:pretty;
+  }
+  .endPaper address span {display:inline-block;margin-left:.5em}
+  .endPaper .directory {
+    display:grid;grid-row:auto;grid-template-columns:1fr 1fr;gap:16px;
+    margin:0;border-block:1px solid var(--rule);
+  }
+  .endPaper .directory a {
+    min-height:49px;font-size:13px;font-weight:400;
+    letter-spacing:.045em;border:0;
+  }
+  .endPaper .colophon {
+    display:grid;grid-template-columns:calc(50% + 8px) minmax(0,1fr) 39px;
+    gap:0;align-items:center;line-height:1.4;
+    padding:12px 0 max(16px,env(safe-area-inset-bottom));border:0;font-size:11px;
+  }
+  .endPaper .colophon small {
+    grid-area:auto;margin:0;letter-spacing:.06em;font-size:9.5px;
+  }
+  .endPaper .colophon a {min-height:44px;justify-self:start}
+  .endPaper .colophon .returnTop {
+    width:44px;position:relative;justify-content:center;justify-self:end;
+    margin-right:-5px;color:#27343d;border-radius:50%;
+  }
+  .returnTop span {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  .returnTop svg {
+    display:block;width:34px;height:34px;padding:9px;border-radius:50%;
+    background:white;box-shadow:0 2px 8px #18384e18,0 1px 2px #18384e08;
+    transition:transform .2s var(--curve),box-shadow .2s;
+  }
+  .returnTop:active svg {transform:scale(.94);box-shadow:0 1px 3px #18384e14}
+  .pagetop {width:44px;height:44px;padding:14px;background:transparent;box-shadow:none}
+  .pagetop::before {content:"";position:absolute;inset:5px;border-radius:50%;background:white;box-shadow:0 2px 8px #18384e18}
+  .pagetop svg {position:relative;width:16px;height:16px}
+  .pagetop:hover {color:var(--ink);background:transparent;box-shadow:none}
+}
+@media (max-width:360px) {
+  .endPaper .colophon small {font-size:9px;letter-spacing:.025em}
+  .endPaper address {font-size:11px;letter-spacing:0}
+}
+@media (prefers-reduced-motion:reduce) {
+  .returnTop:active svg {transform:none}
 }
