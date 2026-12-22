@@ -1823,3 +1823,44 @@ body.lock .l-header { right:var(--scroll-gap,0px) }
   .admissionLinks {margin-top:28px;column-gap:20px}
   .admissionLinks a {font-size:14px}
 }
+
+/* Other majors on phones, using the same inset and photos as the department. */
+#sheet .fieldRail.gallery {
+  display:block;width:var(--width);border-color:var(--line);padding:24px 0 18px;
+}
+.fieldRail.gallery .railLabel {
+  display:block;margin-bottom:17px;font-size:18px;letter-spacing:.055em;color:var(--ink);
+}
+.fieldRail.gallery div {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2.8vw,16px);
+}
+.fieldRail.gallery a {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:4px;
+  min-height:clamp(90px,25vw,146px);padding:14px clamp(12px,3.4vw,22px);
+  background:#334553;color:#fff;font-size:clamp(15px,4.05vw,19px);
+  letter-spacing:.025em;line-height:1.5;text-wrap:balance;
+}
+.fieldRail.gallery img,.fieldRail.gallery a:after {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.fieldRail.gallery img {
+  z-index:-2;object-fit:cover;object-position:center 46%;transition:transform .5s var(--curve);
+}
+.fieldRail.gallery a:after {
+  content:"";z-index:-1;background:linear-gradient(100deg,#071522b0,#101d2b8c 56%,#0d182548);
+  transition:opacity var(--feedback);
+}
+.fieldRail.gallery :is([href="#photo"],[href="#composition"]) img {filter:brightness(.8)}
+#sheet .fieldRail.gallery a > span {
+  text-decoration:none;color:white;text-shadow:0 1px 5px #0716276b;
+}
+.fieldRail.gallery a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.fieldRail.gallery a:active img {transform:scale(1.055);transition-duration:.17s}
+.fieldRail.gallery a:active:after {opacity:.88}
+@media (hover:hover) and (pointer:fine) {
+  .fieldRail.gallery a:hover img {transform:scale(1.055)}
+}
+@media(max-width:359px){
+  .fieldRail.gallery div {grid-template-columns:1fr}
+  .fieldRail.gallery a {min-height:26vw;padding-inline:22px;font-size:16px}
+}

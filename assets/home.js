@@ -7,6 +7,7 @@
   const modal = one('#detail'), sheet = one('#sheet'), close = one('#close');
   const toTop = one('.pagetop');
   const touchLayout = matchMedia('(max-width:839px), (pointer:coarse)');
+  const phoneFields = matchMedia('(max-width:839px), (max-height:540px) and (pointer:coarse)');
   const summary = one('#results');
   const route = () => location.hash.slice(1).replace(/^ja\//,'') || 'home';
   const getLang = () => location.hash.startsWith('#ja/') ? 'ja' : 'zh';
@@ -50,6 +51,42 @@
       root.classList.toggle('lock',lock);
     }
   }
+  // The department index supplies each subject's photo in both languages.
+  function layoutFields(){
+    const page=sheet.querySelector('.specialty');
+    if(!page)return;
+    const rail=page.querySelector('.fieldRail');
+    const gallery=phoneFields.matches;
+    if(rail.classList.contains('gallery')===gallery)return;
+    rail.classList.toggle('gallery',gallery);
+    const label=rail.querySelector('.railLabel');
+    const footer=sheet.querySelector('.insideEnd');
+    footer.classList.toggle('lightEnd',gallery);
+    if(gallery){
+      label.id='otherMajors';
+      rail.setAttribute('aria-labelledby',label.id);
+      sheet.querySelector('.turn')?.remove();
+      const department=panel(page.querySelector('.back').hash.slice(1)).content;
+      rail.querySelectorAll('a').forEach(link=>{
+        const image=department.querySelector('.majorlinks a[href="'+link.hash+'"] img');
+        if(!image)return;
+        const thumb=image.cloneNode();
+        thumb.decoding='async';
+        link.prepend(thumb);
+      });
+    }else{
+      label.removeAttribute('id');
+      rail.removeAttribute('aria-labelledby');
+      rail.querySelectorAll('img').forEach(img=>img.remove());
+      const next=panel(page.dataset.part).content.querySelector('.turn');
+      if(next){
+        footer.before(next.cloneNode(true));
+        prepareTurn();
+      }
+    }
+  }
+  if(phoneFields.addEventListener)phoneFields.addEventListener('change',layoutFields);
+  else phoneFields.addListener?.(layoutFields);
   function attachEnd(id){
     const footer=document.createElement('footer');
     footer.className=sheet.querySelector('.turn') ? 'insideEnd' : 'insideEnd lightEnd';
@@ -60,6 +97,10 @@
     top.setAttribute('href','#'+id);
     footer.append(paper);
     sheet.append(footer);
+    layoutFields();
+    prepareTurn();
+  }
+  function prepareTurn(){
     const turn=sheet.querySelector('.turn');
     if(turn) {
       const photo=turn.querySelector('img');
